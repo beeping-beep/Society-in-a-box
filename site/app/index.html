@@ -286,6 +286,20 @@ tr.p2 .pos i,tr.p3 .pos i{border-color:var(--line)}
 /* empty states + undo */
 .empty{display:flex;flex-direction:column;align-items:center;gap:10px}.empty svg{width:32px;height:32px;color:var(--mute)}
 .undo{background:var(--soft);border-radius:12px}
+/* 2s club */
+.pot{background:var(--club);color:var(--on-club);border-radius:14px;padding:16px 20px;margin-bottom:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 18px;align-items:center}
+.pot b{font:700 52px/1 var(--cond);color:var(--flag);grid-row:span 2}.pot small{opacity:.8;font-size:13px}.pot span{font-weight:600}
+.twrow{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.twrow .paid{min-width:92px}.twrow .paid[aria-pressed=true]{background:var(--good);border-color:var(--good);color:#fff}
+.twrow .paid[aria-pressed=false]{color:var(--red);border-color:color-mix(in srgb,var(--red) 40%,var(--line))}
+.cnt{display:grid;grid-template-columns:44px 40px 44px;align-items:center;text-align:center}.cnt b{font:700 24px/1 var(--cond)}
+.cnt button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:600 22px Inter,sans-serif;cursor:pointer}
+.twhead{display:grid;grid-template-columns:minmax(0,1fr) auto 128px;gap:8px;font-size:13px;color:var(--mute);font-weight:500;padding-bottom:4px}
+.twsum{background:var(--soft);border-radius:12px;padding:10px 14px;margin:12px 0;font-size:15px}
+.twhist{border:1px solid var(--line);border-radius:14px;padding:4px 16px;margin-bottom:16px}
+.twh{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--line)}.twh:first-child{border-top:0}
+.twh small{display:block;color:var(--mute);font-size:13px}.twh em{font:700 22px/1 var(--cond);font-style:normal;white-space:nowrap}
+.twh.roll em{color:var(--mute)}
 /* footer */
 .foot{border-top:1px solid var(--line);padding-top:20px;margin-top:12px}
 .foot details summary{cursor:pointer;min-height:44px;display:flex;align-items:center;font-weight:500;color:var(--ink)}
@@ -313,11 +327,11 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8);
 const COLOURS={green:'#0f3d2e',navy:'#14284b',burgundy:'#5a1a2b',charcoal:'#24282c',royal:'#1d3f8f',teal:'#0e4a4f'};
-const DEFAULT={name:'',season:'',colour:'green',hex:'',badge:'',scoring:{mode:'position',posPts:[20,15,12,10,9,8,7,6,5,4,3,2,1],restPts:1,firstPts:25,bands:[{min:35,pts:17},{min:30,pts:14},{min:25,pts:10},{min:10,pts:5}],best:5},cuts:{on:false,win:2,second:1,span:3},players:[],outings:[],fees:{amount:null,paid:{}},link:''};
+const DEFAULT={name:'',season:'',colour:'green',hex:'',badge:'',scoring:{mode:'position',posPts:[20,15,12,10,9,8,7,6,5,4,3,2,1],restPts:1,firstPts:25,bands:[{min:35,pts:17},{min:30,pts:14},{min:25,pts:10},{min:10,pts:5}],best:5},cuts:{on:false,win:2,second:1,span:3},players:[],outings:[],fees:{amount:null,paid:{}},link:'',twos:{on:false,entry:2,rollover:true}};
 let wiz=null,feeDraft=null,S=null,canEdit=false,art=null,dl=null,ask=null,askImg=null,scanning=false,tab='table',openOut=null,enterOut=null,draft=null,saving=false,profile=null,drawOut=null,drawSel=null,drawPrev=null,restored=false;
 
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
-function clean(d){const s={...DEFAULT,...(d||{})};s.fees={amount:null,paid:{},...(s.fees||{})};s.fees.paid={...(s.fees.paid||{})};s.scoring={...DEFAULT.scoring,...(s.scoring||{})};s.cuts={...DEFAULT.cuts,...(s.cuts||{})};
+function clean(d){const s={...DEFAULT,...(d||{})};s.fees={amount:null,paid:{},...(s.fees||{})};s.twos={on:false,entry:2,rollover:true,...(s.twos||{})};s.fees.paid={...(s.fees.paid||{})};s.scoring={...DEFAULT.scoring,...(s.scoring||{})};s.cuts={...DEFAULT.cuts,...(s.cuts||{})};
   s.players=Array.isArray(s.players)?s.players.filter(p=>p&&p.id):[];s.outings=Array.isArray(s.outings)?s.outings.filter(o=>o&&o.id):[];
   s.outings.forEach(o=>{o.scores=o.scores||{};o.hcs=o.hcs||{}});s.outings.sort((a,b)=>String(a.date).localeCompare(String(b.date)));return s}
 const num=v=>typeof v==='number'&&!isNaN(v);
@@ -386,6 +400,16 @@ const ICON={
 function shade2(hex){const n=parseInt(hex.slice(1),16);return '#'+[n>>16,(n>>8)&255,n&255].map(v=>Math.round(v*.45).toString(16).padStart(2,'0')).join('')}
 function lum(hex){const n=parseInt(hex.slice(1),16),c=[n>>16,(n>>8)&255,n&255].map(v=>{v/=255;return v<=.03928?v/12.92:((v+.055)/1.055)**2.4});return .2126*c[0]+.7152*c[1]+.0722*c[2]}
 const FEEDBACK='kevinreid19800@gmail.com';
+const euro=v=>'€'+(Math.round(v*100)%100?(Math.round(v*100)/100).toFixed(2):String(Math.round(v)));
+const twosOf=o=>({in:Array.isArray(o.twos?.in)?o.twos.in:[],paid:Array.isArray(o.twos?.paid)?o.twos.paid:[],hits:o.twos?.hits&&typeof o.twos.hits==='object'?o.twos.hits:{}});
+function twosSeason(){const e=+S.twos.entry||0,res=[],won={};let carry=0;
+  for(const o of [...S.outings].sort((a,b)=>a.date.localeCompare(b.date))){const t=twosOf(o);if(!t.in.length)continue;
+    const fresh=t.in.length*e,pot=fresh+carry;
+    if(!played(o)){res.push({o,t,pot,fresh,carry,pending:true});continue}
+    const hits=Object.entries(t.hits).filter(([id,n])=>n>0&&t.in.includes(id)),total=hits.reduce((a,[,n])=>a+n,0);
+    if(total){const per=pot/total;for(const[id,n]of hits)won[id]=(won[id]||0)+n*per;res.push({o,t,pot,fresh,carry,per,hits});carry=0}
+    else{res.push({o,t,pot,fresh,carry,roll:true});carry=S.twos.rollover?pot:0}}
+  return {res,won,carry}}
 const SLUG=(location.pathname.match(/\/s\/([a-z0-9-]+)/)||[])[1]||'';
 const PKEY='sib-pin:'+SLUG;
 const getPin=()=>{try{return localStorage.getItem(PKEY)||''}catch(_){return ''}};
@@ -463,7 +487,7 @@ const addMin=(t,m)=>{const[a,b]=String(t||'10:00').split(':').map(Number);const 
 const drawHtml=o=>o.draw?.groups?.length?`<div class="draw"><h3>The draw</h3>${o.draw.groups.map(g=>`<div class="dg"><b>${esc(g.t)}</b><span>${g.ids.map(id=>esc(pname(id))).join(', ')}</span></div>`).join('')}</div>`:'';
 const drawText=o=>`${S.name||'Society'} — ${o.venue}, ${fmt(o.date,{weekday:'long',day:'numeric',month:'long'})}\n\n`+o.draw.groups.map(g=>`${g.t}  ${g.ids.map(pname).join(', ')}`).join('\n');
 const LKEY=id=>'sib:'+(S.name||'soc')+':'+id;
-const persist=()=>{if(!draft)return;try{localStorage.setItem(LKEY(draft.id),JSON.stringify({in:[...draft.in],scores:draft.scores,hcs:draft.hcs,first:draft.first,second:draft.second,ntp:draft.ntp,ld:draft.ld,cards:draft.cards,at:Date.now()}))}catch(_){}};
+const persist=()=>{if(!draft)return;try{localStorage.setItem(LKEY(draft.id),JSON.stringify({in:[...draft.in],scores:draft.scores,hcs:draft.hcs,first:draft.first,second:draft.second,ntp:draft.ntp,ld:draft.ld,cards:draft.cards,tw:draft.tw,at:Date.now()}))}catch(_){}};
 const unpersist=id=>{try{localStorage.removeItem(LKEY(id))}catch(_){}};
 const loadLocal=id=>{try{return JSON.parse(localStorage.getItem(LKEY(id))||'null')}catch(_){return null}};
 const strip=s=>{const c=JSON.parse(JSON.stringify(s));delete c.prev;return c};
@@ -501,7 +525,7 @@ function head(){
   $('#sub').textContent=S.players.length?`${S.players.length} members · ${done.length} of ${S.outings.length} outings played`:'Not set up yet';
   const L=$('#leader');if(rows[0]&&rows[0].tot>0){const co=rows.filter(r=>r.pos===1).map(r=>r.p.name);L.hidden=false;
     L.innerHTML=`<div class="pts">${rows[0].tot}</div><div><small>${co.length>1?'Joint leaders':'Leading the society'}</small><b>${esc(co.join(' & '))}</b></div>`}else L.hidden=true;
-  const t=[['table','Table'],['outings','Outings'],['records','Records']];if(S.cuts.on)t.push(['cuts','Cuts']);t.push(['rules','Rules']);
+  const t=[['table','Table'],['outings','Outings'],['records','Records']];if(S.twos.on)t.push(['twos','2s club']);if(S.cuts.on)t.push(['cuts','Cuts']);t.push(['rules','Rules']);
   if(canEdit&&needsSetup())t.unshift(['start','Get started']);
   if(canEdit)t.push(['enter','Enter results'],['draw','Draw'],['fees','Fees'],['setup','Setup']);
   if(!t.some(x=>x[0]===tab))tab='table';
@@ -541,6 +565,8 @@ outings(){if(!S.outings.length)return `<p class="empty">No outings scheduled yet
     let h=`<button class="out${r?'':' up'}" data-open="${esc(o.id)}" aria-expanded="${isOpen}"><span class="d">${esc(fmt(o.date,{day:'numeric'}))}<small>${esc(fmt(o.date,{month:'short'}))}</small></span><span><span class="v">${esc(o.venue||'Venue TBC')}</span><br><span class="s">${esc(fmt(o.date,{weekday:'long'}))}${o.tee?' · '+esc(o.tee):''}${r?' · '+r.e.length+' played':''}</span></span>${st}</button>`;
     if(isOpen&&r){const P=pts[o.id]||{};
       h+=`<div class="detail"><div class="pods"><div class="pod gold"><div class="k">${ICON.trophy}Winner</div><div class="n">${r.first?esc(pname(r.first))+' · '+r.e.find(x=>x.id===r.first).s:'Countback needed'}</div></div><div class="pod"><div class="k">Runner-up</div><div class="n">${r.second?esc(pname(r.second))+' · '+r.e.find(x=>x.id===r.second).s:'—'}</div></div>${o.ntp?`<div class="pod"><div class="k">Nearest the pin</div><div class="n">${esc(pname(o.ntp))}</div></div>`:''}${o.ld?`<div class="pod"><div class="k">Longest drive</div><div class="n">${esc(pname(o.ld))}</div></div>`:''}</div>
+      ${(()=>{if(!S.twos.on)return '';const r=twosSeason().res.find(x=>x.o.id===o.id);if(!r||r.pending)return '';
+        return `<div class="twsum"><b>2s club:</b> ${r.roll?`no 2s, ${euro(r.pot)} ${S.twos.rollover?'rolls over':'not won'}`:`${r.hits.map(([id,n])=>esc(pname(id))+(n>1?' ×'+n:'')).join(', ')} share ${euro(r.pot)} (${euro(r.per)} a 2)`}</div>`})()}
       <button class="btn wide" data-card="${esc(o.id)}">${ICON.share}Make results image for WhatsApp</button>
       <table><thead><tr><th>Player</th><th class="num">HC</th><th class="num">Score</th>${isPts()?'<th class="num">Pts</th>':''}</tr></thead><tbody>${r.e.map(x=>`<tr><td><button class="who" data-prof="${esc(x.id)}">${esc(x.name)}</button>${x.id===r.first?'<span class="chip w">W</span>':x.id===r.second?'<span class="chip ru">2nd</span>':''}</td><td class="num dim">${num(o.hcs[x.id])?o.hcs[x.id]:'–'}</td><td class="num">${x.s}</td>${isPts()?`<td class="num"><b>${P[x.id]}</b></td>`:''}</tr>`).join('')}</tbody></table></div>`}
     else if(isOpen)h+=`<div class="detail">${drawHtml(o)||'<p class="note" style="margin:0">No results or draw yet for this outing.</p>'}</div>`;
@@ -568,20 +594,33 @@ records(){const done=S.outings.filter(played);if(!done.length)return '<p class="
 cuts(){const cu=cuts(),nx=nextOuting(),l=Object.entries(cu).sort((a,b)=>a[1].amt-b[1].amt);
   return `<h2>Handicap cuts${nx?' for '+esc(nx.venue):''}</h2><p class="note">Winner −${S.cuts.win}, runner-up −${S.cuts.second}, for the next ${S.cuts.span} outings.</p>${
   l.length?l.map(([id,c])=>`<div class="cutrow"><div><div>${esc(pname(id))}</div><div class="note" style="margin:0">${esc(c.from.join(' · '))}</div></div><b>${c.amt}</b></div>`).join(''):'<p class="empty">No cuts in force.</p>'}`},
+twos(){const {res,won,carry}=twosSeason(),e=+S.twos.entry||0;
+  if(!res.length)return `<div class="pot"><b>${euro(0)}</b><small>2s club pot</small><span>${euro(e)} a head per outing</span></div><p class="empty">No 2s club entries yet. Anyone who has a 2 on any hole shares the pot${S.twos.rollover?'; if nobody does, it rolls over to the next outing':''}.</p>`;
+  const pending=res.find(r=>r.pending),last=res.filter(r=>!r.pending).at(-1);
+  const head=pending?`<div class="pot"><b>${euro(pending.pot)}</b><small>Up for grabs at ${esc(pending.o.venue)}</small><span>${pending.t.in.length} in at ${euro(e)}${pending.carry?' + '+euro(pending.carry)+' rolled over':''}</span></div>`
+    :`<div class="pot"><b>${euro(carry)}</b><small>${carry?'Rolling over to the next outing':'Pot is empty'}</small><span>${euro(e)} a head per outing</span></div>`;
+  const hist=[...res].reverse().map(r=>{const d=esc(fmt(r.o.date,{day:'numeric',month:'short'}))+' · '+esc(r.o.venue);
+    if(r.pending)return `<div class="twh"><div><b>${d}</b><small>${r.t.in.length} in · not played yet</small></div><em>${euro(r.pot)}</em></div>`;
+    if(r.roll)return `<div class="twh roll"><div><b>${d}</b><small>No 2s · ${S.twos.rollover?'rolled over':'no winner'}</small></div><em>${euro(r.pot)}</em></div>`;
+    return `<div class="twh"><div><b>${d}</b><small>${r.hits.map(([id,n])=>esc(pname(id))+(n>1?' ×'+n:'')).join(', ')} · ${euro(r.per)} a 2</small></div><em>${euro(r.pot)}</em></div>`}).join('');
+  const tops=Object.entries(won).sort((a,b)=>b[1]-a[1]);
+  return head+`<h2>Outing by outing</h2><div class="twhist">${hist}</div>`+(tops.length?`<h2>Season winnings</h2><table><tbody>${tops.map(([id,v])=>`<tr><td><button class="who" data-prof="${esc(id)}">${esc(pname(id))}</button></td><td class="num"><b>${euro(v)}</b></td></tr>`).join('')}</tbody></table>`:'')+
+  `<p class="note">Everyone in pays ${euro(e)} each outing. Anyone with a 2 on any hole shares the pot, one share per 2.${S.twos.rollover?' No 2s and the pot rolls over.':''}</p>`},
 rules(){const b=[...S.scoring.bands].sort((a,c)=>c.min-a.min);
   return `<h2>How the league works</h2><ol class="rules">
   <li>Each outing is a Stableford competition, played off your handicap for that course.</li>
   ${S.scoring.mode==='position'?`<li>Points by finishing position at each outing: ${PP().map((x,i)=>`${i+1}${['st','nd','rd'][i]||'th'} = <b>${x}</b>`).join(', ')}. Everyone else who plays gets <b>${num(S.scoring.restPts)?S.scoring.restPts:1}</b>.</li><li>Players level on Stableford points share the higher place's points (the winner and runner-up are settled on countback).</li><li>All outings count.</li>`:S.scoring.mode==='points'?`<li>The outing winner gets <b>${S.scoring.firstPts} points</b>. Everyone else scores by band: ${b.map((x,i)=>`${x.min}${i?'–'+(b[i-1].min-1):'+'} = <b>${x.pts}</b>`).join(', ')}. Below ${b.at(-1)?.min??0} scores 0.</li><li>All outings count.</li>`:`<li>Your <b>best ${S.scoring.best}</b> Stableford scores across the season are added up. Missed outings count as your worst.</li>`}
   <li>Ties for an outing win are decided on countback by the organiser.</li>
+  ${S.twos.on?`<li>2s club: ${euro(+S.twos.entry||0)} each per outing for those in. Anyone with a 2 on any hole shares the pot, one share per 2.${S.twos.rollover?' If nobody has a 2, the pot rolls over.':''}</li>`:''}
   ${S.cuts.on?`<li>The outing winner plays off <b>${S.cuts.win} shots less</b> and the runner-up <b>${S.cuts.second} less</b> for the next ${S.cuts.span} outings.</li>`:''}
   <li>Equal league totals split by number of wins, then best single round.</li></ol>`},
 enter(){if(!S.outings.length)return `<p class="empty">Add an outing in Setup first.</p>`;
   if(!enterOut||!S.outings.find(o=>o.id===enterOut))enterOut=(nextOuting()||S.outings.at(-1)).id;
   const o=S.outings.find(x=>x.id===enterOut);
   if(!draft||draft.id!==o.id){const inn=S.players.filter(p=>num(o.scores[p.id])).map(p=>p.id);
-    draft={id:o.id,in:new Set(inn),scores:{...o.scores},hcs:{...o.hcs},first:o.first||'',second:o.second||'',ntp:o.ntp||'',ld:o.ld||'',dirty:false,ok:false,cb:{},cards:JSON.parse(JSON.stringify(o.cards||{})),scan:null};
+    draft={id:o.id,in:new Set(inn),scores:{...o.scores},hcs:{...o.hcs},first:o.first||'',second:o.second||'',ntp:o.ntp||'',ld:o.ld||'',dirty:false,ok:false,cb:{},cards:JSON.parse(JSON.stringify(o.cards||{})),scan:null,tw:JSON.parse(JSON.stringify(twosOf(o)))};
     const L=loadLocal(o.id);restored=false;
-    if(L&&JSON.stringify(L.scores)!==JSON.stringify(o.scores)){Object.assign(draft,{in:new Set(L.in||[]),scores:L.scores||{},hcs:L.hcs||{},first:L.first||'',second:L.second||'',ntp:L.ntp||'',ld:L.ld||'',cards:L.cards||draft.cards,dirty:true});restored=L.at}
+    if(L&&JSON.stringify(L.scores)!==JSON.stringify(o.scores)){Object.assign(draft,{in:new Set(L.in||[]),scores:L.scores||{},hcs:L.hcs||{},first:L.first||'',second:L.second||'',ntp:L.ntp||'',ld:L.ld||'',cards:L.cards||draft.cards,tw:L.tw||draft.tw,dirty:true});restored=L.at}
     else if(L)unpersist(o.id)}
   const ins=S.players.filter(p=>draft.in.has(p.id));
   return undoBar()+(restored?`<div class="warn">Restored scores typed on this phone at ${esc(new Date(restored).toLocaleTimeString('en-IE',{hour:'2-digit',minute:'2-digit'}))} that weren't sent yet. <button class="btn" id="discard">Discard them</button></div>`:'')+`<div class="tickets" role="group" aria-label="Choose the outing">${S.outings.map(x=>`<button class="tk" data-eo="${esc(x.id)}" aria-pressed="${x.id===o.id}"><b>${esc(fmt(x.date,{day:'numeric',month:'short'}))}</b><small>${esc(x.venue)}</small></button>`).join('')}</div>
@@ -591,7 +630,7 @@ enter(){if(!S.outings.length)return `<p class="empty">Add an outing in Setup fir
   ${ask&&askImg?`<h2>Check against scorecards</h2><p class="note">Optional. Take a photo of each card (a card with several players is fine). Claude reads every hole, checks the totals against what's entered above, and saves hole-by-hole stats for each player.</p>
   <label class="btn go">${scanning?'Reading cards…':'Upload card photos'}<input type="file" id="cardUp" accept="${esc(askImg.mediaTypes.join(','))}" multiple hidden ${scanning?'disabled':''}></label>
   <div id="scanres">${scanHtml()}</div>`:''}
-  <div id="cb">${countback(o)}</div><div id="checks"></div>
+  <div id="cb">${countback(o)}</div>${S.twos.on?twosEntry(o):''}<div id="checks"></div>
   <div class="sticky"><button class="btn go" id="saveRes" ${draft.dirty?'':'disabled'}>Save ${esc(o.venue)} results</button></div>`},
 draw(){const up=S.outings.filter(o=>!played(o));if(!up.length)return '<p class="empty">No upcoming outings. Add one in Setup.</p>';
   if(!drawOut||!up.find(o=>o.id===drawOut)){drawOut=up[0].id;drawSel=null;drawPrev=null}
@@ -641,6 +680,7 @@ setup(){const s=S.scoring,c=S.cuts;
   ${s.bands.map((b,i)=>`<div class="row"><label>Score from<input class="n" data-bm="${i}" inputmode="numeric" value="${b.min}"></label><label>Points<input class="n" data-bp="${i}" inputmode="numeric" value="${b.pts}"></label></div>`).join('')}</div>
   <div data-fmt="best" ${s.mode==='best'?'':'hidden'}><div class="row"><label>Best X scores count<input class="n" id="su_b" inputmode="numeric" value="${s.best}"></label></div></div>
   <h3>Handicap cuts</h3><div class="row"><label>Cuts for winners<select id="su_c"><option value="off">Off</option><option value="on" ${c.on?'selected':''}>On</option></select></label><label>Winner −<input class="n" id="su_cw" inputmode="numeric" value="${c.win}"></label><label>Runner-up −<input class="n" id="su_cs" inputmode="numeric" value="${c.second}"></label><label>For outings<input class="n" id="su_cn" inputmode="numeric" value="${c.span}"></label></div>
+  <h3>2s club</h3><div class="row"><label>2s club<select id="su_tw"><option value="off">Off</option><option value="on" ${S.twos.on?'selected':''}>On</option></select></label><label>Entry per outing<span class="euro"><input id="su_twe" inputmode="decimal" value="${esc(S.twos.entry)}" aria-label="2s club entry in euro"></span></label><label>No 2s?<select id="su_twr"><option value="roll">Pot rolls over</option><option value="keep" ${S.twos.rollover?'':'selected'}>Pot isn't carried</option></select></label></div>
   <h3>Sharing</h3><div class="row"><label style="flex:3 1 260px">Link to post in the group<input id="su_link" value="${esc(S.link||'')}" placeholder="${esc(HERE())}" inputmode="url"></label></div><p class="note">Leave blank to use this page's own address. It goes at the bottom when anyone taps "Share the table".</p>
   <div class="cardfoot"><button class="btn go" id="saveSoc">Save society settings</button></div></section>
   <section class="card"><h2>Members <span class="dim" style="font:500 15px Inter,sans-serif">· ${S.players.length}</span></h2>${S.players.length?`<div class="mgrid"><span class="gh">Name</span><span class="gh">Handicap</span><span></span>${S.players.map(p=>`<input data-pn="${esc(p.id)}" value="${esc(p.name)}" aria-label="Name"><input class="n" data-ph="${esc(p.id)}" inputmode="decimal" value="${num(p.hc)?p.hc:''}" aria-label="Handicap for ${esc(p.name)}"><button class="btn bad ico" data-delp="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">${ICON.trash}</button>`).join('')}</div>`:''}
@@ -712,11 +752,19 @@ function countback(o){
   return `${r&&r.tiedTop?`<div class="warn"><b>Tie on ${r.tiedTop[0].s} points.</b> Use the countback helper, pick the winner below, or leave it blank and all tied players share the win.</div>`:''}${helper}
   <h2 class="step-h"><i>3</i>Countback &amp; prizes</h2><div class="row"><label>Winner (only if tied)<select data-f="first">${opt(draft.first,r?r.e:[])}</select></label><label>Runner-up (only if tied)<select data-f="second">${opt(draft.second,r?r.e:[])}</select></label></div>
   <div class="row"><label>Nearest the pin<select data-f="ntp">${opt(draft.ntp,pl)}</select></label><label>Longest drive<select data-f="ld">${opt(draft.ld,pl)}</select></label></div>`}
+function twosEntry(o){const t=draft.tw,e=+S.twos.entry||0;
+  const ins=S.players.filter(p=>t.in.includes(p.id)),carry=(()=>{const r=twosSeason().res.find(x=>x.o.id===o.id);return r?r.carry:twosSeason().carry})();
+  const pot=ins.length*e+carry,unpaid=ins.filter(p=>!t.paid.includes(p.id)).length;
+  return `<h2 class="step-h"><i>4</i>2s club</h2><p class="note">Tick who's in for ${euro(e)}, mark who's paid, and count any 2s.</p>
+  <div class="chips who-played">${S.players.map(p=>`<button data-twin="${esc(p.id)}" aria-pressed="${t.in.includes(p.id)}">${esc(p.name)}</button>`).join('')}<button data-twall="1" class="${ins.length===S.players.length?'textbtn':''}">${ins.length===S.players.length?'Clear all':'Everyone'}</button></div>
+  ${ins.length?`<div class="twhead"><span>Player</span><span>Paid</span><span style="text-align:center">2s</span></div>${ins.map(p=>`<div class="twrow"><span>${esc(p.name)}</span><button class="btn paid" data-twpaid="${esc(p.id)}" aria-pressed="${t.paid.includes(p.id)}">${t.paid.includes(p.id)?'Paid':'Owes'}</button><span class="cnt"><button data-twhit="${esc(p.id)}" data-d="-1" aria-label="One less 2 for ${esc(p.name)}">−</button><b>${t.hits[p.id]||0}</b><button data-twhit="${esc(p.id)}" data-d="1" aria-label="One more 2 for ${esc(p.name)}">+</button></span></div>`).join('')}
+  <div class="twsum">Pot ${euro(pot)}${carry?` (${ins.length} × ${euro(e)} + ${euro(carry)} rolled over)`:''} · ${unpaid?`${unpaid} still to pay`:'everyone paid'}</div>`:''}`}
 function checks(){const o=S.outings.find(q=>q.id===draft.id),w=[];
   for(const id of draft.in){const p=S.players.find(x=>x.id===id);if(!p)continue;const s=draft.scores[id],h=draft.hcs[id];
     if(!num(s))w.push(`${p.name} is ticked as playing but has no score`);
     else if(s<10||s>45)w.push(`${p.name}: ${s} points looks unusual`);
     const prev=hcBefore(id,o.id);if(num(h)&&num(prev)&&Math.abs(h-prev)>3)w.push(`${p.name}: handicap ${prev} → ${h} is a jump of ${+Math.abs(h-prev).toFixed(1)}`)}
+  if(S.twos.on&&draft.tw){for(const[id,n]of Object.entries(draft.tw.hits))if(n>0&&!draft.tw.in.includes(id)){const p=S.players.find(x=>x.id===id);if(p)w.push(`${p.name} has a 2 but isn't in the 2s club`)}}
   return w}
 
 /* ---------- profile ---------- */
@@ -812,6 +860,12 @@ $('#sheet').addEventListener('click',e=>{const m=e.target.closest('[data-me]');i
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 $('#view').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.prof){showProfile(t.dataset.prof);return}
+  if(t.dataset.twin||t.dataset.twall||t.dataset.twpaid||t.dataset.twhit){const tw=draft.tw,tg=(a,id)=>a.includes(id)?a.filter(x=>x!==id):[...a,id];
+    if(t.dataset.twin)tw.in=tg(tw.in,t.dataset.twin);
+    if(t.dataset.twall)tw.in=tw.in.length===S.players.length?[]:S.players.map(p=>p.id);
+    if(t.dataset.twpaid)tw.paid=tg(tw.paid,t.dataset.twpaid);
+    if(t.dataset.twhit){const id=t.dataset.twhit;tw.hits[id]=Math.max(0,Math.min(9,(tw.hits[id]||0)+(+t.dataset.d)))}
+    tw.paid=tw.paid.filter(id=>tw.in.includes(id));draft.dirty=true;draft.ok=false;persist();const y=scrollY;render();scrollTo(0,y);return}
   if(t.id==='shareTable'){shareSheet('Share the table',tableText());return}
   if(t.dataset.wcol){wiz.colour=t.dataset.wcol;wiz.hex='';S.colour=wiz.colour;S.hex='';head();document.querySelectorAll('[data-wcol]').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
   if(t.dataset.wback){wiz.step--;render();scrollTo(0,0);return}
@@ -861,12 +915,14 @@ $('#view').addEventListener('click',async e=>{const t=e.target.closest('button')
     const n=copy(),o=n.outings.find(x=>x.id===draft.id);o.scores={};o.hcs={};
     for(const id of draft.in){if(num(draft.scores[id]))o.scores[id]=draft.scores[id];if(num(draft.hcs[id]))o.hcs[id]=draft.hcs[id];else{const h=hcBefore(id,o.id);if(num(h))o.hcs[id]=h}}
     o.cards={};for(const id of draft.in)if(draft.cards?.[id])o.cards[id]=draft.cards[id];if(!Object.keys(o.cards).length)delete o.cards;
+    if(draft.tw&&draft.tw.in.length){const tin=draft.tw.in.filter(id=>n.players.some(p=>p.id===id));o.twos={in:tin,paid:draft.tw.paid.filter(id=>tin.includes(id)),hits:Object.fromEntries(Object.entries(draft.tw.hits).filter(([id,v])=>v>0&&tin.includes(id)))}}else delete o.twos;
     for(const f of['first','second','ntp','ld'])o[f]=draft[f]||null;if(o.first&&o.first===o.second){toast('Winner and runner-up must differ');return}
     const isLatest=!n.outings.some(x=>x.date>o.date&&Object.keys(x.scores).length);if(isLatest)for(const p of n.players)if(num(o.hcs[p.id]))p.hc=o.hcs[p.id];
     if(await save(n,o.venue+' results saved')){unpersist(o.id);draft=null;restored=false;render()}return}
   if(t.id==='saveSoc'){const n=copy(),g=id=>$(id).value,i=(id,d)=>{const v=parseInt(g(id));return isNaN(v)?d:v};
     n.name=g('#su_n').trim();n.season=g('#su_s').trim();{const l=g('#su_link').trim();n.link=/^https?:\/\/\S+$/i.test(l)?l:''}n.colour=S.colour;n.hex=S.hex||'';
     n.scoring={mode:g('#su_m'),posPts:(g('#su_pp').match(/\d+/g)||[]).map(Number).filter(x=>x>=0).slice(0,60),restPts:i('#su_rp',1),firstPts:i('#su_fp',25),best:Math.max(1,i('#su_b',5)),bands:S.scoring.bands.map((b,k)=>({min:i(`[data-bm="${k}"]`,b.min),pts:i(`[data-bp="${k}"]`,b.pts)}))};
+    {const te=parseFloat(g('#su_twe'));n.twos={on:g('#su_tw')==='on',entry:isNaN(te)||te<0?2:te,rollover:g('#su_twr')!=='keep'}}
     n.cuts={on:g('#su_c')==='on',win:i('#su_cw',2),second:i('#su_cs',1),span:Math.max(1,i('#su_cn',3))};save(n,'Society settings saved');return}
   if(t.id==='saveMem'){const n=copy();
     document.querySelectorAll('[data-pn]').forEach(x=>{const p=n.players.find(q=>q.id===x.dataset.pn);if(p&&x.value.trim())p.name=x.value.trim()});

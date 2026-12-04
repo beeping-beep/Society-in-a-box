@@ -46,9 +46,16 @@ export async function isOrganiser(store, slug, pin) {
   return pinMatches(pin, auth);
 }
 
-// What members (no PIN) are allowed to see: no fees, no undo copy.
+// What members (no PIN) are allowed to see: no fees, no undo copy, no 2s club payments.
 export function publicView(data) {
   const { fees, prev, ...rest } = data || {};
+  if (Array.isArray(rest.outings)) {
+    rest.outings = rest.outings.map((o) => {
+      if (!o || !o.twos) return o;
+      const { paid, ...twos } = o.twos;
+      return { ...o, twos };
+    });
+  }
   return rest;
 }
 
