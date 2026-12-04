@@ -38,6 +38,8 @@ input,select{font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border:
 .pin{font:700 44px/1 "Barlow Condensed",sans-serif;letter-spacing:6px;margin:6px 0}
 textarea{width:100%;min-height:150px;font:14px/1.45 ui-monospace,Menlo,monospace;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
 .hist{margin:10px 0 0;padding:0;list-style:none}.hist li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.danger{border:2px solid var(--red);border-radius:12px;padding:12px;margin-top:10px}
+.btn.delgo{background:var(--red);color:#fff;border-color:var(--red)}.btn.delgo:disabled{background:var(--soft);color:var(--mute);border-color:var(--line)}
 .toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--club);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none}
 .toast.on{opacity:1}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
@@ -98,10 +100,10 @@ function pinBox(title,name,slug,pin){
 
 async function refresh(){
   try{const {societies}=await api('list');
-    $('#list').innerHTML=societies.length?societies.map(s=>`<div class="card" data-slug="${esc(s.slug)}"><h3>${esc(s.name)}${s.season?' '+esc(s.season):''}</h3>
+    $('#list').innerHTML=societies.length?societies.map(s=>`<div class="card" data-slug="${esc(s.slug)}"><h3 data-name="${esc(s.name)}">${esc(s.name)}${s.season?' '+esc(s.season):''}</h3>
       <div class="meta">${s.players} members · ${s.played} of ${s.outings} outings played · last change ${esc(when(s.updatedAt))}</div>
       <div class="meta"><a href="${esc(link(s.slug))}" target="_blank" rel="noopener">${esc(link(s.slug))}</a></div>
-      <div class="acts"><button class="btn" data-reset="${esc(s.slug)}" data-name="${esc(s.name)}">New PIN</button><button class="btn" data-hist="${esc(s.slug)}">Earlier versions</button></div><div class="histbox"></div></div>`).join(''):'<p class="note">No societies yet. Make the first one above.</p>'}
+      <div class="acts"><button class="btn" data-reset="${esc(s.slug)}" data-name="${esc(s.name)}">New PIN</button><button class="btn" data-hist="${esc(s.slug)}">Earlier versions</button><button class="btn bad" data-del="${esc(s.slug)}">Delete</button></div><div class="histbox"></div><div class="delbox"></div></div>`).join(''):'<p class="note">No societies yet. Make the first one above.</p>'}
   catch(e){$('#list').innerHTML=`<p class="note">${esc(e.message)}</p>`}}
 
 function show(){const k=getKey();$('#keyBox').hidden=!!k;$('#appBox').hidden=!k;if(k)refresh()}
@@ -121,6 +123,17 @@ $('#list').addEventListener('click',async e=>{const b=e.target.closest('button')
     try{const {versions}=await api('history',{slug:b.dataset.hist});
       box.innerHTML=versions.length?`<ul class="hist">${versions.slice(0,15).map(v=>`<li><span>Before the save at ${esc(when(v.savedAt))}</span><button class="btn" data-restore="${esc(v.key)}" data-slug="${esc(b.dataset.hist)}">Put this back</button></li>`).join('')}</ul>`:'<p class="note">No earlier versions yet.</p>'}
     catch(err){toast(err.message)}return}
+  if(b.dataset.del){const card=b.closest('.card'),box=card.querySelector('.delbox');if(box.innerHTML){box.innerHTML='';return}
+    const name=card.querySelector('h3').dataset.name;
+    box.innerHTML=`<div class="danger"><b>Delete ${esc(name)}?</b><p class="note" style="margin:6px 0">Its table, results, members and PIN will be removed. Anyone using its link will see "society not found". This can't be undone from here.</p>
+      <label>Type the society's name to confirm: <b>${esc(name)}</b><input class="delname" autocomplete="off" aria-label="Type ${esc(name)} to confirm"></label>
+      <div class="acts"><button class="btn delgo" data-delgo="${esc(b.dataset.del)}" disabled>Delete for good</button><button class="btn" data-delcancel="1">Cancel</button></div></div>`;
+    const inp=box.querySelector('.delname'),go=box.querySelector('.delgo');
+    inp.oninput=()=>{go.disabled=inp.value.trim().toLowerCase()!==name.trim().toLowerCase()};inp.focus();return}
+  if(b.dataset.delcancel){b.closest('.delbox').innerHTML='';return}
+  if(b.dataset.delgo){const box=b.closest('.delbox');b.disabled=true;
+    try{await api('delete',{slug:b.dataset.delgo,confirmName:box.querySelector('.delname').value});toast('Deleted');refresh()}
+    catch(err){toast(err.message);b.disabled=false}return}
   if(b.dataset.restore){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to restore';return}
     b.disabled=true;try{await api('restore',{slug:b.dataset.slug,key:b.dataset.restore});toast('Restored. The version it replaced is kept too.');refresh()}catch(err){toast(err.message);b.disabled=false}}});
 

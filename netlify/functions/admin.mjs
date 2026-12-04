@@ -5,6 +5,7 @@
 //   history  { slug }             -> saved earlier versions
 //   restore  { slug, key }        -> put an earlier version back (current one is kept in history)
 //   backup                        -> every society's full data
+//   delete   { slug, confirmName } -> remove a society (name must be typed to match; an archive copy is kept)
 import {
   db, okSlug, slugify, newPin, hashPin, adminOk, json, sleep,
   saveHistory, pruneHistory, etagOf,
@@ -101,6 +102,22 @@ export default async (req, context) => {
     const res = await store.setJSON(`soc/${slug}`, restored);
     await pruneHistory(store, slug).catch(() => {});
     return json({ ok: true, etag: await etagOf(store, `soc/${slug}`, res) });
+  }
+
+  if (action === "delete") {
+    // The admin page asks for the society's name to be typed; the server checks it too.
+    const current = await store.get(`soc/${slug}`, { type: "json" });
+    const typed = String(body.confirmName || "").trim().toLowerCase();
+    if (!current || typed !== String(current.name || "").trim().toLowerCase()) {
+      return json({ error: "The name typed doesn't match, so nothing was deleted" }, 400);
+    }
+    // Keep one archived copy (not listed anywhere) in case it was a mistake.
+    await store.setJSON(`deleted/${slug}/${new Date().toISOString()}`, current);
+    const { blobs } = await store.list({ prefix: `hist/${slug}/` });
+    for (const b of blobs) await store.delete(b.key);
+    await store.delete(`auth/${slug}`);
+    await store.delete(`soc/${slug}`);
+    return json({ ok: true, slug });
   }
 
   return json({ error: "Unknown action" }, 404);
