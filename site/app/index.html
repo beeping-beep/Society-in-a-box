@@ -717,7 +717,7 @@ start(){if(!wiz)wiz={step:1,name:S.name||'',season:S.season||'',colour:S.colour|
     <div class="wnav"><button class="btn" data-wback="1">Back</button><button class="btn go" data-wnext="2">Next: fixtures</button></div></div>`}
   const os=wiz.out.split('\n').map(parseOuting).filter(Boolean),bad=os.filter(o=>o.bad),good=os.filter(o=>!o.bad);
   return `<div class="wiz">${bar}<h2>When are you playing?</h2><p class="lead">One outing per line: date, course, and first tee time if you know it.</p>
-    <label>Outings<textarea data-w="out" placeholder="14/03/2027, Knightsbrook, 10:30&#10;11/04/2027, Tulfarris&#10;09/05/2027, Rathsallagh, 9:00">${esc(wiz.out)}</textarea></label>
+    <label>Outings<textarea data-w="out" placeholder="14/03/2027, Knightsbrook, 10:30&#10;11/04/2027, Tulfarris&#10;09/05/2027, Royal County Down, 9:00">${esc(wiz.out)}</textarea></label>
     <div class="wprev" id="wprev">${good.length?`<b>${good.length} outing${good.length>1?'s':''}</b><ul>${good.sort((a,b)=>a.date.localeCompare(b.date)).map(o=>`<li>${esc(fmt(o.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))} · ${esc(o.venue)}${o.tee?' · '+esc(o.tee):''}</li>`).join('')}</ul>`:'No outings added yet. You can skip this and add them later.'}${bad.length?`<p class="bad">Can't read the date on: ${bad.map(b=>esc(b.bad)).join('; ')}. Use dates like 14/03/2027.</p>`:''}</div>
     <div class="wnav"><button class="btn" data-wback="1">Back</button><button class="btn go" data-wdone="1">${good.length?'Finish and open my table':'Skip fixtures and finish'}</button></div></div>`},
 fees(){const f=S.fees;if(!feeDraft)feeDraft={amount:num(f.amount)?f.amount:'',paid:{...f.paid},dirty:false};
