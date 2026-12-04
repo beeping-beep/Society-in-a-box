@@ -313,6 +313,8 @@ tr.p2 .pos i,tr.p3 .pos i{border-color:var(--line)}
 .libsearch{margin:6px 0 10px}
 .libitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.libitem small{display:block;color:var(--mute);font-size:13px}
 .chip.lib{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+.tourbar{position:sticky;top:0;z-index:6;background:var(--flag);color:#221a00;font-size:14px;font-weight:600;padding:8px max(4vw,16px);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+.tourbar button{background:#221a00;color:var(--flag);border:0;border-radius:8px;min-height:36px;padding:0 12px;font:600 14px Inter,sans-serif;cursor:pointer}
 /* 2s club */
 .pot{background:var(--club);color:var(--on-club);border-radius:14px;padding:16px 20px;margin-bottom:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 18px;align-items:center}
 .pot b{font:700 52px/1 var(--cond);color:var(--flag);grid-row:span 2}.pot small{opacity:.8;font-size:13px}.pot span{font-weight:600}
@@ -355,7 +357,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Math.random().toString(36).slice(2,8);
 const COLOURS={green:'#0f3d2e',navy:'#14284b',burgundy:'#5a1a2b',charcoal:'#24282c',royal:'#1d3f8f',teal:'#0e4a4f'};
 const DEFAULT={name:'',season:'',colour:'green',hex:'',badge:'',scoring:{mode:'position',posPts:[20,15,12,10,9,8,7,6,5,4,3,2,1],restPts:1,firstPts:25,bands:[{min:35,pts:17},{min:30,pts:14},{min:25,pts:10},{min:10,pts:5}],best:5},cuts:{on:false,win:2,second:1,span:3},players:[],outings:[],fees:{amount:null,paid:{}},link:'',twos:{on:false,entry:2,rollover:true},courses:[]};
-let LIB=null,libQ='',wiz=null,feeDraft=null,cEdit=null,mc=null,SUBS={},usedSubs=new Set(),S=null,canEdit=false,art=null,dl=null,ask=null,askImg=null,scanning=false,tab='table',openOut=null,enterOut=null,draft=null,saving=false,profile=null,drawOut=null,drawSel=null,drawPrev=null,restored=false;
+let TOUR=false,TOURSUBS={},LIB=null,libQ='',wiz=null,feeDraft=null,cEdit=null,mc=null,SUBS={},usedSubs=new Set(),S=null,canEdit=false,art=null,dl=null,ask=null,askImg=null,scanning=false,tab='table',openOut=null,enterOut=null,draft=null,saving=false,profile=null,drawOut=null,drawSel=null,drawPrev=null,restored=false;
 
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
 function clean(d){const s={...DEFAULT,...(d||{})};s.fees={amount:null,paid:{},...(s.fees||{})};s.twos={on:false,entry:2,rollover:true,...(s.twos||{})};s.courses=Array.isArray(s.courses)?s.courses.filter(c=>c&&c.id):[];s.fees.paid={...(s.fees.paid||{})};s.scoring={...DEFAULT.scoring,...(s.scoring||{})};s.cuts={...DEFAULT.cuts,...(s.cuts||{})};
@@ -498,7 +500,7 @@ function meCard(rows){const me=getMe();if(!me)return rows.length&&!canEdit?`<div
   const lab=isPts()?'pts':'(best '+S.scoring.best+')';
   return `<div class="mecard"><div class="mepos"><b>${r.pos}</b><small>of ${rows.length}</small></div><div><small>You · ${esc(p.name)}</small><b class="big">${r.tot} ${lab} ${typeof r.move==='number'&&r.move?`<span class="mv ${r.move>0?'up':'dn'}" style="display:inline;width:auto">${r.move>0?'▲':'▼'}${Math.abs(r.move)}</span>`:''}</b><span>${esc(line)}</span></div><button class="btn" data-prof="${esc(me)}">My season</button></div>`}
 function foot(){$('#foot').innerHTML=`<details><summary>Add this page to your home screen</summary><p>On iPhone, tap Share then <b>Add to Home Screen</b>. On Android, tap ⋮ then <b>Add to Home screen</b>. It then opens like an app.</p></details>
-  ${SLUG?`<p>${canEdit?'Logged in as organiser on this phone · <button class="linkbtn" id="logoutBtn">Log out</button>':'<button class="linkbtn" id="loginBtn">Organiser log in</button>'}</p>`:'<p>This is a demo with made-up members and scores.</p>'}
+  ${SLUG?`<p>${canEdit?'Logged in as organiser on this phone · <button class="linkbtn" id="logoutBtn">Log out</button>':'<button class="linkbtn" id="loginBtn">Organiser log in</button>'}</p>`:(TOUR?'<p>Tour mode: sample data. Nothing you do here is saved or sent.</p>':'<p>This is a demo with made-up members and scores.</p>')}
   <p class="made">${ICON.logo}<span>Made with Society in a Box · <a href="mailto:${FEEDBACK}?subject=${encodeURIComponent('Suggestion for Society in a Box ('+(S.name||'my society')+')')}">Suggest a feature</a></span></p>`}
 function homeIcon(){try{const c=clubHex(),cv=document.createElement('canvas');cv.width=cv.height=180;const g=cv.getContext('2d');g.fillStyle=c;g.fillRect(0,0,180,180);
   const ini=(S.name||'Golf Society').replace(/^the\s+/i,'').split(/\s+/).filter(w=>/^[a-z0-9]/i.test(w)).slice(0,3).map(w=>w[0].toUpperCase()).join('')||'GS';
@@ -817,7 +819,7 @@ function countback(o){
   return `${r&&r.tiedTop?`<div class="warn"><b>Tie on ${r.tiedTop[0].s} points.</b> Use the countback helper, pick the winner below, or leave it blank and all tied players share the win.</div>`:''}${helper}
   <h2 class="step-h"><i>3</i>Countback &amp; prizes</h2><div class="row"><label>Winner (only if tied)<select data-f="first">${opt(draft.first,r?r.e:[])}</select></label><label>Runner-up (only if tied)<select data-f="second">${opt(draft.second,r?r.e:[])}</select></label></div>
   <div class="row"><label>Nearest the pin<select data-f="ntp">${opt(draft.ntp,pl)}</select></label><label>Longest drive<select data-f="ld">${opt(draft.ld,pl)}</select></label></div>`}
-function cardPrompt(){if(canEdit&&tab==='table')return '';const outs=cardable();if(!outs.length)return '';const o=outs.at(-1);
+function cardPrompt(){if(canEdit&&tab==='table'&&!TOUR)return '';const outs=cardable();if(!outs.length)return '';const o=outs.at(-1);
   return `<div class="enter-card"><div><b>Played ${esc(o.venue)}?</b><small>Enter your hole-by-hole card for the organiser to check.</small></div><button class="btn go" data-t2="card">Enter my card</button></div>`}
 const MCK=oid=>'sib-card:'+SLUG+':'+oid;
 const loadMc=oid=>{try{const v=JSON.parse(localStorage.getItem(MCK(oid))||'null');return v&&Array.isArray(v.gross)&&v.gross.length===18?v:null}catch(_){return null}};
@@ -860,7 +862,7 @@ function courseSheet(){const c=cEdit,P=coursePrev(),venues=[...new Set(S.outings
   <div class="cardfoot">${c.id?'<button class="btn bad" id="ce_del">Delete card</button>':''}<button class="btn go" id="ce_save" ${P.err.length?'disabled':''}>Save course card</button></div></div>`;
   $('#sheet').hidden=false;document.body.style.overflow='hidden'}
 function refreshCourse(){const P=coursePrev();$('#ce_prev').innerHTML=P.html;$('#ce_save').disabled=!!P.err.length}
-function loadSubs(oid){if(!canEdit||SUBS[oid]==='loading')return;SUBS[oid]='loading';
+function loadSubs(oid){if(TOUR){SUBS[oid]=JSON.parse(JSON.stringify(TOURSUBS[oid]||[]));return}if(!canEdit||SUBS[oid]==='loading')return;SUBS[oid]='loading';
   fetch('/api/submit/'+encodeURIComponent(SLUG)+'?outing='+encodeURIComponent(oid),{headers:{'x-pin':getPin()},cache:'no-store'})
     .then(r=>r.ok?r.json():Promise.reject()).then(j=>{SUBS[oid]=j.cards||[]}).catch(()=>{SUBS[oid]='error'})
     .finally(()=>{if(tab==='enter'&&draft&&draft.id===oid){const y=scrollY;render();scrollTo(0,y)}})}
@@ -873,7 +875,7 @@ function subCheck(o,sc){const c=courseFor(o),w=[];if(!c)return {w:['No course ca
   sc.gross.forEach((g,i)=>{if(num(g)&&(g>c.par[i]+5))w.push(`Hole ${i+1}: ${g} on a par ${c.par[i]}, is that right?`)});
   if(sc.gross.filter(g=>g==='NR').length>=6)w.push(`${sc.gross.filter(g=>g==='NR').length} pick-ups`);
   return {w,T,hc}}
-function sentInHtml(o){if(!o)return '';const L=SUBS[o.id];if(L===undefined){loadSubs(o.id);return '<p class="note">Checking for cards sent in…</p>'}
+function sentInHtml(o){if(!o)return '';const L=SUBS[o.id];if(L===undefined){loadSubs(o.id);if(TOUR)return sentInHtml(o);return '<p class="note">Checking for cards sent in…</p>'}
   if(L==='loading')return '<p class="note">Checking for cards sent in…</p>';
   if(L==='error')return '<div class="warn">Couldn’t check for cards sent in. <button class="btn" data-subre="1">Try again</button></div>';
   if(!L.length)return `<p class="note">No cards sent in by golfers for this outing yet. <button class="linkbtn" data-subre="1">Check again</button></p>`;
@@ -980,7 +982,8 @@ const SHELL=$('#shell').innerHTML,CSS=$('#css').textContent,APP=$('#app').textCo
 const HEAD='<meta charset="utf-8">\n<meta name="viewport" content="width=device-width, initial-scale=1">\n<link rel="preconnect" href="https://fonts.googleapis.com">\n<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">';
 function docFor(st){const j=JSON.stringify(st).replace(/</g,'\\u003c');
   return '<!DOCTYPE html>\n<html lang="en-IE">\n<head>\n'+HEAD+'\n<title>'+esc(st.name||'Society in a Box')+'</title>\n<style id="css">'+CSS+'</style>\n</head>\n<body>\n<div id="shell">'+SHELL+'</div>\n<script type="application/json" id="data">'+j+'</scr'+'ipt>\n<script id="app">'+APP+'</scr'+'ipt>\n</body>\n</html>'}
-async function save(next,msg,opt={}){if(!canEdit){toast('Only the organiser can make changes');return false}if(saving)return false;saving=true;toast('Saving…');
+async function save(next,msg,opt={}){if(TOUR){const st={...next,prev:'prev' in opt?opt.prev:strip(S),lastAction:msg||'Saved',updatedAt:new Date().toISOString()};S=clean(st);toast((msg||'Saved')+' (tour: not really saved)');render();return true}
+  if(!canEdit){toast('Only the organiser can make changes');return false}if(saving)return false;saving=true;toast('Saving…');
   const st={...next,prev:'prev' in opt?opt.prev:strip(S),lastAction:msg||'Saved',updatedAt:new Date().toISOString()};
   try{const r=await fetch('/api/society/'+encodeURIComponent(SLUG),{method:'PUT',headers:{'content-type':'application/json','x-pin':getPin()},body:JSON.stringify({data:st,etag:ETAG})});
     if(r.status===409){toast('Someone else saved first — reloading');await load();render();return false}
@@ -1031,6 +1034,9 @@ $('#view').addEventListener('click',async e=>{const t=e.target.closest('button')
   if(t.dataset.gd!==undefined){const i=+t.dataset.gd,o=S.outings.find(x=>x.id===mc.oid),c=courseFor(o),g=mc.gross[i];
     mc.gross[i]=num(g)?Math.max(1,Math.min(15,g+(+t.dataset.d))):c.par[i];$(`[data-g="${i}"]`).value=mc.gross[i];$(`[data-pu="${i}"]`).setAttribute('aria-pressed','false');saveMc();refreshCard();return}
   if(t.dataset.pu!==undefined){const i=+t.dataset.pu;mc.gross[i]=mc.gross[i]==='NR'?null:'NR';$(`[data-g="${i}"]`).value=mc.gross[i]==='NR'?'P':'';t.setAttribute('aria-pressed',mc.gross[i]==='NR');saveMc();refreshCard();return}
+  if(t.id==='sendCard'&&TOUR){const sc={outing:mc.oid,player:mc.pid,marker:mc.marker||null,gross:[...mc.gross],claimed:num(parseInt(mc.claimed))?parseInt(mc.claimed):null,at:new Date().toISOString()};
+    TOURSUBS[mc.oid]=(TOURSUBS[mc.oid]||[]).filter(x=>x.player!==mc.pid).concat(sc);delete SUBS[mc.oid];
+    $('#view').innerHTML=`<div class="empty">${ICON.flag}<p><b>Card sent</b> (tour: it only went to the organiser view on this screen). Switch to the organiser view and open Enter results to check it.</p><button class="btn" data-t2="table">Back to the table</button></div>`;scrollTo(0,0);return}
   if(t.id==='sendCard'){t.disabled=true;t.textContent='Sending…';
     try{const r=await fetch('/api/submit/'+encodeURIComponent(SLUG),{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({outing:mc.oid,player:mc.pid,marker:mc.marker||null,gross:mc.gross,claimed:num(parseInt(mc.claimed))?parseInt(mc.claimed):null})});
       const j=await r.json().catch(()=>({}));if(r.status===429){toast('Too many tries. Wait a minute and send again.');t.disabled=false;t.textContent='Send my card to the organiser';return}
@@ -1047,6 +1053,7 @@ $('#view').addEventListener('click',async e=>{const t=e.target.closest('button')
     for(const sc of L){if(t.dataset.subuse&&sc.player!==t.dataset.subuse)continue;if(usedSubs.has(o.id+'/'+sc.player))continue;
       if(t.dataset.suball){const r=subCheck(o,sc);if(r.w.length)continue}if(useSub(o,sc))n++}
     const y=scrollY;render();scrollTo(0,y);toast(n?`${n} score${n>1?'s':''} added. Tap Save to update the table.`:'Nothing added');return}
+  if(t.dataset.subrej&&TOUR&&t.dataset.sure){const oid=draft.id,pid=t.dataset.subrej;TOURSUBS[oid]=(TOURSUBS[oid]||[]).filter(x=>x.player!==pid);SUBS[oid]=(SUBS[oid]||[]).filter(x=>x.player!==pid);const y=scrollY;render();scrollTo(0,y);toast('Card rejected (tour)');return}
   if(t.dataset.subrej){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again to reject';return}
     const oid=draft.id,pid=t.dataset.subrej;t.disabled=true;
     try{const r=await fetch('/api/submit/'+encodeURIComponent(SLUG)+'?outing='+encodeURIComponent(oid)+'&player='+encodeURIComponent(pid),{method:'DELETE',headers:{'x-pin':getPin()}});if(!r.ok)throw 0;
@@ -1104,7 +1111,7 @@ $('#view').addEventListener('click',async e=>{const t=e.target.closest('button')
     for(const f of['first','second','ntp','ld'])o[f]=draft[f]||null;if(o.first&&o.first===o.second){toast('Winner and runner-up must differ');return}
     const isLatest=!n.outings.some(x=>x.date>o.date&&Object.keys(x.scores).length);if(isLatest)for(const p of n.players)if(num(o.hcs[p.id]))p.hc=o.hcs[p.id];
     if(await save(n,o.venue+' results saved')){unpersist(o.id);
-      for(const k of [...usedSubs]){const [oid,pid]=k.split('/');if(oid!==o.id)continue;fetch('/api/submit/'+encodeURIComponent(SLUG)+'?outing='+encodeURIComponent(oid)+'&player='+encodeURIComponent(pid),{method:'DELETE',headers:{'x-pin':getPin()}}).catch(()=>{});usedSubs.delete(k)}
+      for(const k of [...usedSubs]){const [oid,pid]=k.split('/');if(oid!==o.id)continue;if(TOUR){TOURSUBS[oid]=(TOURSUBS[oid]||[]).filter(x=>x.player!==pid);usedSubs.delete(k);continue}fetch('/api/submit/'+encodeURIComponent(SLUG)+'?outing='+encodeURIComponent(oid)+'&player='+encodeURIComponent(pid),{method:'DELETE',headers:{'x-pin':getPin()}}).catch(()=>{});usedSubs.delete(k)}
       delete SUBS[o.id];draft=null;restored=false;render()}return}
   if(t.id==='saveSoc'){const n=copy(),g=id=>$(id).value,i=(id,d)=>{const v=parseInt(g(id));return isNaN(v)?d:v};
     n.name=g('#su_n').trim();n.season=g('#su_s').trim();{const l=g('#su_link').trim();n.link=/^https?:\/\/\S+$/i.test(l)?l:''}n.colour=S.colour;n.hex=S.hex||'';
@@ -1158,7 +1165,14 @@ dl={save:async({filename,data})=>{const f=new File([data],filename,{type:data.ty
   try{if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}}catch(e){if(e&&e.name==='AbortError')return}
   const a=document.createElement('a');a.href=URL.createObjectURL(data);a.download=filename;document.body.appendChild(a);a.click();a.remove()}};
 async function boot(){try{
-  if(!SLUG){try{const d=JSON.parse($('#data').textContent);if(d&&Array.isArray(d.players)&&d.players.length){S=clean(d);canEdit=false;render();homeIcon();return}}catch(_){}
+  if(!SLUG){try{const d=JSON.parse($('#data').textContent);if(d&&Array.isArray(d.players)&&d.players.length){
+      if(d.tour){TOUR=true;const ref=d.outings.find(o=>o.id===d.tour.today);if(ref){const dd=Math.round((new Date(todayISO()+'T12:00:00')-new Date(ref.date+'T12:00:00'))/864e5);d.outings.forEach(o=>o.date=addDays(o.date,dd))}
+        TOURSUBS=d.tour.subs||{};delete d.tour;S=clean(d);canEdit=true;
+        const bar=document.createElement('div');bar.className='tourbar';bar.innerHTML='<span id="tourwho"></span><button id="tourswap"></button>';document.body.prepend(bar);
+        const sync=()=>{$('#tourwho').textContent=canEdit?'Tour · organiser view (nothing is saved)':'Tour · member view (nothing is saved)';$('#tourswap').textContent=canEdit?'See member view':'See organiser view'};
+        $('#tourswap').onclick=()=>{canEdit=!canEdit;feeDraft=null;draft=null;wiz=null;if(!canEdit&&['enter','draw','fees','setup','start'].includes(tab))tab='table';sync();render();scrollTo(0,0)};
+        sync();render();homeIcon();return}
+      S=clean(d);canEdit=false;render();homeIcon();return}}catch(_){}
     $('#view').innerHTML='<p class="empty">This link is missing the society’s name. Check the link you were sent.</p>';$('#sub').textContent='';return}
   const st=await load();
   if(st==='missing'){$('#title').textContent='Society not found';$('#sub').textContent='';$('#view').innerHTML='<p class="empty">We couldn’t find this society. Check the link you were sent.</p>';return}

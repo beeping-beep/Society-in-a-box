@@ -26,3 +26,8 @@
   for = "/app/*"
   [headers.values]
     X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/tour/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
