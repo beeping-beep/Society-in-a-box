@@ -261,7 +261,7 @@ function meCard(rows){const me=getMe();if(!me)return rows.length&&!canEdit?'<div
   const lab=isPts()?'pts':'(best '+S.scoring.best+')';
   return `<div class="mecard"><div class="mepos"><b>${r.pos}</b><small>of ${rows.length}</small></div><div><small>You · ${esc(p.name)}</small><b class="big">${r.tot} ${lab} ${typeof r.move==='number'&&r.move?`<span class="mv ${r.move>0?'up':'dn'}" style="display:inline;width:auto">${r.move>0?'▲':'▼'}${Math.abs(r.move)}</span>`:''}</b><span>${esc(line)}</span></div><button class="btn" data-prof="${esc(me)}">My season</button></div>`}
 function foot(){$('#foot').innerHTML=`<p>On your phone? Add this page to your home screen: on iPhone tap Share then <b>Add to Home Screen</b>; on Android tap ⋮ then <b>Add to Home screen</b>.</p>
-  <p>Society in a Box · <a href="mailto:${FEEDBACK}?subject=${encodeURIComponent('Suggestion for Society in a Box ('+(S.name||'my society')+')')}">Suggest a feature</a></p>`}
+  <p>Society in a Box · <a href="mailto:${FEEDBACK}?subject=${encodeURIComponent('Suggestion for Society in a Box ('+(S.name||'my society')+')')}">Suggest a feature</a> (${FEEDBACK})</p>`}
 function homeIcon(){try{const c=clubHex(),cv=document.createElement('canvas');cv.width=cv.height=180;const g=cv.getContext('2d');g.fillStyle=c;g.fillRect(0,0,180,180);
   const ini=(S.name||'Golf Society').replace(/^the\s+/i,'').split(/\s+/).filter(w=>/^[a-z0-9]/i.test(w)).slice(0,3).map(w=>w[0].toUpperCase()).join('')||'GS';
   g.fillStyle='#f5c518';g.fillRect(0,150,180,30);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font=`700 ${ini.length>2?62:78}px "Barlow Condensed","Arial Narrow",sans-serif`;g.fillText(ini,90,78);
