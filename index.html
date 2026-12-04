@@ -51,7 +51,7 @@ section{padding:clamp(56px,9vw,104px) 0}
 .founding{background:var(--flag);color:#221a00;border-radius:16px;padding:20px 24px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin:28px 0}
 .founding strong{font-family:"Barlow Condensed";font-size:28px;display:block;line-height:1.1}
 .founding .btn{background:#221a00;color:var(--flag);border-color:#221a00}
-.tiers{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.tiers{display:grid;grid-template-columns:minmax(0,520px);gap:18px}
 .tier{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:28px;display:flex;flex-direction:column}
 .tier.best{background:var(--green);color:#fff;border-color:var(--green)}
 .price{font-family:"Barlow Condensed";font-size:64px;font-weight:700;line-height:1;margin:8px 0 2px}
@@ -149,7 +149,7 @@ footer{padding:28px 0;font-size:14px;color:var(--mute)}
     <div class="wrap">
       <p class="kicker">Pricing</p>
       <h2>One price per season. No monthly fees.</h2>
-      <p style="max-width:60ch">Split across a 20-member society, the standard plan works out at about €2.50 a head: less than a ball in the sweep.</p>
+      <p style="max-width:60ch">Split across a 20-member society, it works out at about €2.50 a head: less than a ball in the sweep.</p>
 
       <div class="founding">
         <div><strong>Founding offer: €29 for your first season</strong>For the first 10 societies, in return for honest feedback.</div>
@@ -157,7 +157,7 @@ footer{padding:28px 0;font-size:14px;color:var(--mute)}
       </div>
 
       <div class="tiers">
-        <div class="tier">
+        <div class="tier best">
           <h3>Society</h3>
           <div class="price">€49</div>
           <div class="per">per season</div>
@@ -167,20 +167,9 @@ footer{padding:28px 0;font-size:14px;color:var(--mute)}
             <li>Tee-time draw</li>
             <li>Fixtures and rules page</li>
             <li>Your name and colours</li>
+            <li>Set up for you, fixtures included</li>
           </ul>
-          <a class="btn ghost" href="mailto:kevinreid19800@gmail.com?subject=Society%20in%20a%20Box%20%E2%80%94%20Society%20plan&body=Society%20name%3A%0AHow%20many%20members%3A%0A">Choose Society</a>
-        </div>
-        <div class="tier best">
-          <h3>Full Box <span class="tag">Most complete</span></h3>
-          <div class="price">€99</div>
-          <div class="per">per season</div>
-          <ul>
-            <li>Everything in Society</li>
-            <li>Live sweepstake board for the majors</li>
-            <li>Golf trip scorer for your away weekend</li>
-            <li>We set it all up for you, fixtures included</li>
-          </ul>
-          <a class="btn" href="mailto:kevinreid19800@gmail.com?subject=Society%20in%20a%20Box%20%E2%80%94%20Full%20Box&body=Society%20name%3A%0AHow%20many%20members%3A%0A">Choose Full Box</a>
+          <a class="btn" href="mailto:kevinreid19800@gmail.com?subject=Society%20in%20a%20Box&body=Society%20name%3A%0AHow%20many%20members%3A%0A">Get it for your society</a>
         </div>
       </div>
       <p class="small">Prices include everything; there's no per-member charge.</p>
