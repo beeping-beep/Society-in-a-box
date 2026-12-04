@@ -380,11 +380,11 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8);
 const COLOURS={green:'#0f3d2e',navy:'#14284b',burgundy:'#5a1a2b',charcoal:'#24282c',royal:'#1d3f8f',teal:'#0e4a4f'};
-const DEFAULT={name:'',season:'',colour:'green',hex:'',badge:'',scoring:{mode:'position',posPts:[20,15,12,10,9,8,7,6,5,4,3,2,1],restPts:1,firstPts:25,bands:[{min:35,pts:17},{min:30,pts:14},{min:25,pts:10},{min:10,pts:5}],best:5},cuts:{on:false,win:2,second:1,span:3},players:[],outings:[],fees:{amount:null,paid:{}},link:'',twos:{on:false,entry:2,rollover:true},courses:[]};
+const DEFAULT={name:'',season:'',colour:'green',hex:'',badge:'',scoring:{mode:'position',posPts:[20,15,12,10,9,8,7,6,5,4,3,2,1],restPts:1,firstPts:25,bands:[{min:35,pts:17},{min:30,pts:14},{min:25,pts:10},{min:10,pts:5}],best:5},cuts:{on:false,win:2,second:1,span:3},players:[],outings:[],fees:{amount:null,paid:{}},link:'',twos:{on:false,entry:2,rollover:true},courses:[],goty:{on:false,name:'Golfer of the Year',scoring:{mode:'points',posPts:[20,15,12,10,9,8,7,6,5,4,3,2,1],restPts:1,firstPts:25,bands:[{min:35,pts:17},{min:30,pts:14},{min:25,pts:10},{min:10,pts:5}],best:5}}};
 let TOUR=false,TOURSUBS={},LIB=null,libQ='',wiz=null,feeDraft=null,cEdit=null,mc=null,SUBS={},usedSubs=new Set(),S=null,canEdit=false,art=null,dl=null,ask=null,askImg=null,scanning=false,tab='table',openOut=null,enterOut=null,draft=null,saving=false,profile=null,drawOut=null,drawSel=null,drawPrev=null,restored=false;
 
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
-function clean(d){const s={...DEFAULT,...(d||{})};s.fees={amount:null,paid:{},...(s.fees||{})};s.twos={on:false,entry:2,rollover:true,...(s.twos||{})};s.courses=Array.isArray(s.courses)?s.courses.filter(c=>c&&c.id):[];s.fees.paid={...(s.fees.paid||{})};s.scoring={...DEFAULT.scoring,...(s.scoring||{})};s.cuts={...DEFAULT.cuts,...(s.cuts||{})};
+function clean(d){const s={...DEFAULT,...(d||{})};s.fees={amount:null,paid:{},...(s.fees||{})};s.twos={on:false,entry:2,rollover:true,...(s.twos||{})};s.courses=Array.isArray(s.courses)?s.courses.filter(c=>c&&c.id):[];s.goty={...DEFAULT.goty,...(s.goty||{})};s.goty.scoring={...DEFAULT.goty.scoring,...(s.goty.scoring||{})};s.fees.paid={...(s.fees.paid||{})};s.scoring={...DEFAULT.scoring,...(s.scoring||{})};s.cuts={...DEFAULT.cuts,...(s.cuts||{})};
   s.players=Array.isArray(s.players)?s.players.filter(p=>p&&p.id):[];s.outings=Array.isArray(s.outings)?s.outings.filter(o=>o&&o.id):[];
   s.outings.forEach(o=>{o.scores=o.scores||{};o.hcs=o.hcs||{}});s.outings.sort((a,b)=>String(a.date).localeCompare(String(b.date)));return s}
 const num=v=>typeof v==='number'&&!isNaN(v);
@@ -437,6 +437,11 @@ function cuts(){const out={};if(!S.cuts.on)return out;
     for(const[id,amt,lab]of[[r.first,S.cuts.win,'Won'],[r.second,S.cuts.second,'2nd']])if(id&&amt){out[id]=out[id]||{amt:0,from:[]};out[id].amt-=amt;out[id].from.push(lab+' at '+S.outings[i].venue)}}
   return out}
 const nextOuting=()=>S.outings.find(o=>!played(o));
+const gotyName=()=>(S.goty.name||'Golfer of the Year').trim()||'Golfer of the Year';
+function withGoty(fn){const keep=S.scoring;S.scoring={...DEFAULT.scoring,...S.goty.scoring};try{return fn()}finally{S.scoring=keep}}
+function scoringText(sc){if(sc.mode==='best')return `Your best ${sc.best} Stableford scores added together.`;
+  if(sc.mode==='position'){const P=Array.isArray(sc.posPts)&&sc.posPts.length?sc.posPts:DEFAULT.scoring.posPts;return `Points by finishing position at each outing: ${P.slice(0,5).join(', ')}${P.length>5?'…':''}; everyone else who plays gets ${num(sc.restPts)?sc.restPts:1}.`}
+  const b=[...sc.bands].sort((a,c)=>c.min-a.min);return `The winner of each outing gets ${sc.firstPts}. Everyone else: ${b.map(x=>`${x.min}+ points scores ${x.pts}`).join(', ')}. Every outing counts.`}
 const IC=(d,extra='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"${extra}>${d}</svg>`;
 const ICON={
   lock:IC('<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>'),
@@ -590,7 +595,7 @@ function head(){
   $('#sub').textContent=S.players.length?`${S.players.length} members · ${done.length} of ${S.outings.length} outings played`:'Not set up yet';
   const L=$('#leader');if(rows[0]&&rows[0].tot>0){const co=rows.filter(r=>r.pos===1).map(r=>r.p.name);L.hidden=false;
     L.innerHTML=`<div class="pts">${rows[0].tot}</div><div><small>${co.length>1?'Joint leaders':'Leading the society'}</small><b>${esc(co.join(' & '))}</b></div>`}else L.hidden=true;
-  const t=[['table','Table'],['outings','Outings'],['records','Records']];if(S.twos.on)t.push(['twos','2s club']);if(S.cuts.on)t.push(['cuts','Cuts']);t.push(['rules','Rules']);
+  const t=[['table','Table']];if(S.goty.on)t.push(['goty',gotyName()]);t.push(['outings','Outings'],['records','Records']);if(S.twos.on)t.push(['twos','2s club']);if(S.cuts.on)t.push(['cuts','Cuts']);t.push(['rules','Rules']);
   if(canEdit&&needsSetup())t.unshift(['start','Get started']);
   if(canEdit)t.push(['enter','Enter results'],['draw','Draw'],['fees','Fees'],['setup','Setup']);
   if(!t.some(x=>x[0]===tab)&&tab!=='card')tab='table';
@@ -692,11 +697,19 @@ twos(){const {res,won,carry}=twosSeason(),e=+S.twos.entry||0;
   const tops=Object.entries(won).sort((a,b)=>b[1]-a[1]);
   return head+`<h2>Outing by outing</h2><div class="twhist">${hist}</div>`+(tops.length?`<h2>Season winnings</h2><table><tbody>${tops.map(([id,v])=>`<tr><td><button class="who" data-prof="${esc(id)}">${esc(pname(id))}</button></td><td class="num"><b>${euro(v)}</b></td></tr>`).join('')}</tbody></table>`:'')+
   `<p class="note">Everyone in pays ${euro(e)} each outing. Anyone with a 2 on any hole shares the pot, one share per 2.${S.twos.rollover?' No 2s and the pot rolls over.':''}</p>`},
+goty(){return withGoty(()=>{const {rows,done}=standings(),sc=S.scoring,me=getMe(),lab=sc.mode!=='best'?'Points':'Best '+sc.best;
+  if(!rows.length)return `<div class="plate"><b>–</b><small>${esc(gotyName())}</small><span>No results yet</span><em>The race starts after the first outing.</em></div><p class="note">${esc(scoringText(sc))}</p>`;
+  const L=rows[0],co=rows.filter(r=>r.pos===1).length>1,nx=rows.find(r=>r.tot<L.tot);
+  return `<div class="plate"><b>${L.tot}</b><small>${esc(gotyName())} · ${co?'joint leaders':'leader'}</small><span>${esc(rows.filter(r=>r.pos===1).map(r=>r.p.name).join(' & '))}</span><em>${nx?`${L.tot-nx.tot} clear of ${esc(first(nx.p.name))}`:''}${done.length?` · after ${done.length} outing${done.length>1?'s':''}`:''}</em></div>
+  <div class="scroll"><table class="board"><thead><tr><th>Pos</th><th>Player</th><th class="num">Played</th><th class="num hide-s">Wins</th><th class="num">${lab}</th></tr></thead><tbody>${
+  rows.map(r=>`<tr class="${r.pos<=3?'p'+r.pos:''}${r.p.id===me?' me':''}"><td class="pos"><i>${r.pos}</i>${done.length>1?mv(r.move):''}</td><td><button class="who" data-prof="${esc(r.p.id)}">${esc(r.p.name)}</button></td><td class="num dim">${r.pl}</td><td class="num hide-s dim">${r.w||''}</td><td class="num tot">${r.tot}</td></tr>`).join('')}</tbody></table></div>
+  <h2>How it's scored</h2><p class="note">${esc(scoringText(sc))} Ties go to most wins, then best single score. This runs alongside the main table, from the same scores.</p>`})},
 rules(){const b=[...S.scoring.bands].sort((a,c)=>c.min-a.min);
   return `<h2>How the league works</h2><ol class="rules">
   <li>Each outing is a Stableford competition, played off your handicap for that course.</li>
   ${S.scoring.mode==='position'?`<li>Points by finishing position at each outing: ${PP().map((x,i)=>`${i+1}${['st','nd','rd'][i]||'th'} = <b>${x}</b>`).join(', ')}. Everyone else who plays gets <b>${num(S.scoring.restPts)?S.scoring.restPts:1}</b>.</li><li>Players level on Stableford points share the higher place's points (the winner and runner-up are settled on countback).</li><li>All outings count.</li>`:S.scoring.mode==='points'?`<li>The outing winner gets <b>${S.scoring.firstPts} points</b>. Everyone else scores by band: ${b.map((x,i)=>`${x.min}${i?'–'+(b[i-1].min-1):'+'} = <b>${x.pts}</b>`).join(', ')}. Below ${b.at(-1)?.min??0} scores 0.</li><li>All outings count.</li>`:`<li>Your <b>best ${S.scoring.best}</b> Stableford scores across the season are added up. Missed outings count as your worst.</li>`}
   <li>Ties for an outing win are decided on countback by the organiser.</li>
+  ${S.goty.on?`<li>${esc(gotyName())}: ${esc(scoringText({...DEFAULT.scoring,...S.goty.scoring}))}</li>`:''}
   ${S.twos.on?`<li>2s club: ${euro(+S.twos.entry||0)} each per outing for those in. Anyone with a 2 on any hole shares the pot, one share per 2.${S.twos.rollover?' If nobody has a 2, the pot rolls over.':''}</li>`:''}
   ${S.cuts.on?`<li>The outing winner plays off <b>${S.cuts.win} shots less</b> and the runner-up <b>${S.cuts.second} less</b> for the next ${S.cuts.span} outings.</li>`:''}
   <li>Equal league totals split by number of wins, then best single round.</li></ol>`},
@@ -770,6 +783,14 @@ setup(){const s=S.scoring,c=S.cuts;
   <h3>2s club</h3><div class="row"><label>2s club<select id="su_tw"><option value="off">Off</option><option value="on" ${S.twos.on?'selected':''}>On</option></select></label><label>Entry per outing<span class="euro"><input id="su_twe" inputmode="decimal" value="${esc(S.twos.entry)}" aria-label="2s club entry in euro"></span></label><label>No 2s?<select id="su_twr"><option value="roll">Pot rolls over</option><option value="keep" ${S.twos.rollover?'':'selected'}>Pot isn't carried</option></select></label></div>
   <h3>Sharing</h3><div class="row"><label style="flex:3 1 260px">Link to post in the group<input id="su_link" value="${esc(S.link||'')}" placeholder="${esc(HERE())}" inputmode="url"></label></div><p class="note">Leave blank to use this page's own address. It goes at the bottom when anyone taps "Share the table".</p>
   <div class="cardfoot"><button class="btn go" id="saveSoc">Save society settings</button></div></section>
+  <section class="card"><h2>${esc(gotyName())}</h2><p class="note">A second season competition with its own points, worked out from the same scores. Members see it as its own tab.</p>
+  ${(()=>{const g=S.goty.scoring,bs=[...g.bands].sort((a,c)=>c.min-a.min);return `<div class="row"><label>Show it<select id="gy_on"><option value="off">Off</option><option value="on" ${S.goty.on?'selected':''}>On</option></select></label><label style="flex:2 1 220px">Name<input id="gy_n" value="${esc(S.goty.name)}" placeholder="Golfer of the Year"></label></div>
+  <div class="row"><label style="flex:2 1 240px">Points system<select id="gy_m"><option value="points" ${g.mode==='points'?'selected':''}>Winner bonus + score bands</option><option value="position" ${g.mode==='position'?'selected':''}>Points by finishing position</option><option value="best" ${g.mode==='best'?'selected':''}>Best Stableford scores count</option></select></label></div>
+  <div data-gyf="points"${g.mode==='points'?'':' hidden'}><div class="row"><label>Winner gets<input class="n" id="gy_fp" inputmode="numeric" value="${esc(g.firstPts)}"></label></div>
+    <p class="note" style="margin:0 0 6px">Everyone else, by their Stableford score:</p>${bs.map((b,k)=>`<div class="row"><label>Scores of<input class="n" data-gbm="${k}" inputmode="numeric" value="${esc(b.min)}"></label><label>and over get<input class="n" data-gbp="${k}" inputmode="numeric" value="${esc(b.pts)}"></label></div>`).join('')}</div>
+  <div data-gyf="position"${g.mode==='position'?'':' hidden'}><div class="row"><label style="flex:3 1 260px">Points for 1st, 2nd, 3rd…<input id="gy_pp" value="${esc((g.posPts||[]).join(', '))}" inputmode="numeric"></label><label>Everyone else<input class="n" id="gy_rp" inputmode="numeric" value="${esc(g.restPts)}"></label></div></div>
+  <div data-gyf="best"${g.mode==='best'?'':' hidden'}><div class="row"><label>Best scores that count<input class="n" id="gy_b" inputmode="numeric" value="${esc(g.best)}"></label></div></div>`})()}
+  <div class="cardfoot"><button class="btn go" id="saveGoty">Save ${esc(gotyName())}</button></div></section>
   <section class="card"><h2>Course cards <span class="dim" style="font:500 15px Inter,sans-serif">· ${S.courses.length}</span></h2><p class="note">Add each course's card (par and stroke index) before the season. Golfers' cards are checked against it.</p>
   ${S.courses.map(c=>{const used=S.outings.filter(o=>courseFor(o)===c).length;return `<div class="crs"><div><b>${esc(c.name)}</b>${c.lib?' <span class="chip lib">Library</span>':''}<small>${c.tees?esc(c.tees)+' · ':''}Par ${sum(c.par)} · ${used} outing${used===1?'':'s'}</small></div><button class="btn" data-cedit="${esc(c.id)}">Edit</button></div>`}).join('')}
   ${(()=>{const miss=S.outings.filter(o=>!courseFor(o));return miss.length?`<p class="note" style="margin-top:12px">No card yet for: ${[...new Set(miss.map(o=>o.venue))].map(esc).join(', ')}.</p>`:''})()}
@@ -1094,6 +1115,11 @@ $('#view').addEventListener('click',async e=>{const t=e.target.closest('button')
     const oid=draft.id,pid=t.dataset.subrej;t.disabled=true;
     try{const r=await fetch('/api/submit/'+encodeURIComponent(SLUG)+'?outing='+encodeURIComponent(oid)+'&player='+encodeURIComponent(pid),{method:'DELETE',headers:{'x-pin':getPin()}});if(!r.ok)throw 0;
       SUBS[oid]=(SUBS[oid]||[]).filter(x=>x.player!==pid);const y=scrollY;render();scrollTo(0,y);toast('Card rejected')}catch(_){toast('Couldn’t reject. Try again.');t.disabled=false}return}
+  if(t.id==='saveGoty'){const g=q=>$(q).value,i=(q,d)=>{const v=parseInt(g(q));return isNaN(v)||v<0?d:v};const n=copy(),old=S.goty.scoring,bs=[...old.bands].sort((a,c)=>c.min-a.min);
+    n.goty={on:g('#gy_on')==='on',name:g('#gy_n').trim().slice(0,40)||'Golfer of the Year',scoring:{mode:g('#gy_m'),firstPts:i('#gy_fp',25),restPts:i('#gy_rp',1),best:Math.max(1,i('#gy_b',5)),
+      posPts:(g('#gy_pp').match(/\d+/g)||[]).map(Number).slice(0,60),bands:bs.map((b,k)=>({min:i(`[data-gbm="${k}"]`,b.min),pts:i(`[data-gbp="${k}"]`,b.pts)}))}};
+    if(!n.goty.scoring.posPts.length)n.goty.scoring.posPts=[...DEFAULT.goty.scoring.posPts];
+    t.disabled=true;if(!(await save(n,n.goty.name+' saved')))t.disabled=false;return}
   if(t.id==='shareTable'){shareSheet('Share the table',tableText());return}
   if(t.dataset.wcol){wiz.colour=t.dataset.wcol;wiz.hex='';S.colour=wiz.colour;S.hex='';head();document.querySelectorAll('[data-wcol]').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
   if(t.dataset.wback){wiz.step--;render();scrollTo(0,0);return}
@@ -1189,6 +1215,7 @@ $('#view').addEventListener('change',async e=>{const x=e.target;
   if(x.id==='cardUp'&&x.files?.length){scanCards([...x.files]);return}
   if(x.dataset.assign!==undefined&&x.value){const c=draft.scan?.cards.find(q=>q.k===x.dataset.assign);if(c){c.pid=x.value;draft.cards[x.value]=c.clean;draft.in.add(x.value);draft.dirty=true;persist();render()}return}
   if((x.id==='mc_p'||x.id==='mc_m')&&mc){if(x.id==='mc_p'){mc.pid=x.value;if(mc.marker===mc.pid)mc.marker=''}else mc.marker=x.value;saveMc();const y=scrollY;render();scrollTo(0,y);return}
+  if(x.id==='gy_m'){document.querySelectorAll('[data-gyf]').forEach(el=>el.hidden=el.dataset.gyf!==x.value);return}
   if(x.id==='su_m'){document.querySelectorAll('[data-fmt]').forEach(d=>d.hidden=d.dataset.fmt!==x.value);return}
   if(x.id==='su_badge'&&x.files?.[0]){try{const d=await resizeImg(x.files[0]);const n=copy();n.badge=d;save(n,'Badge saved')}catch(_){toast('Couldn’t read that image')}return}
   if(!draft)return;
