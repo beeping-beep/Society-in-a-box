@@ -6,7 +6,33 @@ import { scryptSync, randomBytes, randomInt, timingSafeEqual } from "node:crypto
 //   soc/<slug>          the society's data (players, outings, fees...)
 //   auth/<slug>         { salt, hash } for the organiser PIN
 //   hist/<slug>/<time>  earlier versions, newest 40 kept
-export const db = () => getStore({ name: "societies", consistency: "strong" });
+// Kept in the EU (Frankfurt). Netlify's default is us-east-2 (Ohio) unless a region is given on every call.
+export const REGION = "eu-central-1";
+export const db = () => getStore({ name: "societies", consistency: "strong", region: REGION });
+
+// One-off move from the old default region. The first request after this deploy copies every entry
+// that isn't already in the EU store, checks it, marks the move done, then deletes the old copy.
+// Copies use onlyIfNew, so anything already written in the EU is never overwritten.
+let moving = null;
+export function ensureEU() {
+  if (!moving) {
+    moving = (async () => {
+      const eu = db();
+      if (await eu.get("meta/region-moved")) return;
+      const old = getStore({ name: "societies", consistency: "strong" });
+      const { blobs } = await old.list();
+      for (const b of blobs) {
+        const v = await old.get(b.key);
+        if (v === null) continue;
+        await eu.set(b.key, v, { onlyIfNew: true });
+        if ((await eu.get(b.key)) === null) throw new Error("copy failed: " + b.key);
+      }
+      await eu.setJSON("meta/region-moved", { at: new Date().toISOString(), count: blobs.length, from: "us-east-2" });
+      for (const b of blobs) await old.delete(b.key);
+    })().catch((e) => { moving = null; throw e; });
+  }
+  return moving;
+}
 
 export const HISTORY_KEEP = 40;
 export const MAX_BYTES = 3_000_000;

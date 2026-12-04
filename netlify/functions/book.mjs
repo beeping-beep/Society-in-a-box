@@ -3,7 +3,7 @@
 //   POST /api/book/:slug  { outing, player, status }      -> status "in", "out" or null to clear (anyone with the link)
 // Each answer is its own key (book/<slug>/<outing>/<player>) so two people booking at once never overwrite each other.
 // Who's playing isn't private: the whole society sees it, same as the draw.
-import { db, okSlug, json } from "../lib/sib.mjs";
+import { db, ensureEU, okSlug, json } from "../lib/sib.mjs";
 
 const okId = (s) => typeof s === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(s);
 const played = (o) => Object.values(o.scores || {}).some((v) => typeof v === "number");
@@ -11,6 +11,7 @@ const played = (o) => Object.values(o.scores || {}).some((v) => typeof v === "nu
 export default async (req, context) => {
   const slug = context.params.slug;
   if (!okSlug(slug)) return json({ error: "not_found" }, 404);
+  await ensureEU();
   const store = db();
   const data = await store.get(`soc/${slug}`, { type: "json" });
   if (!data) return json({ error: "not_found" }, 404);

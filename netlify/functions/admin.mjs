@@ -7,7 +7,7 @@
 //   backup                        -> every society's full data
 //   delete   { slug, confirmName } -> remove a society (name must be typed to match; an archive copy is kept)
 import {
-  db, okSlug, slugify, newPin, hashPin, adminOk, json, sleep,
+  db, ensureEU, okSlug, slugify, newPin, hashPin, adminOk, json, sleep,
   saveHistory, pruneHistory, etagOf,
 } from "../lib/sib.mjs";
 
@@ -35,8 +35,15 @@ export default async (req, context) => {
   const action = context.params.action;
   let body = {};
   try { body = (await req.json()) || {}; } catch { /* no body */ }
+  await ensureEU();
   const store = db();
 
+  if (action === "list") {
+    // Archive copies of deleted societies are kept 30 days in case of a mistake, then removed (as the privacy page says).
+    const cutoff = Date.now() - 30 * 864e5;
+    const { blobs: gone } = await store.list({ prefix: "deleted/" });
+    for (const g of gone) { const t = Date.parse(g.key.split("/").pop()); if (!isNaN(t) && t < cutoff) await store.delete(g.key); }
+  }
   if (action === "list" || action === "backup") {
     const { blobs } = await store.list({ prefix: "soc/" });
     const out = action === "list" ? [] : {};

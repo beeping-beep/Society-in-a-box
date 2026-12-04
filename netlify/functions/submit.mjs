@@ -4,7 +4,7 @@
 //   DELETE /api/submit/:slug?outing=ID&player=ID                            (organiser PIN)
 // Cards wait in their own keys (sub/<slug>/<outing>/<player>) and never touch the table
 // until the organiser uses them, so a sent card can't change results on its own.
-import { db, okSlug, isOrganiser, json, sleep } from "../lib/sib.mjs";
+import { db, ensureEU, okSlug, isOrganiser, json, sleep } from "../lib/sib.mjs";
 
 const okId = (s) => typeof s === "string" && /^[A-Za-z0-9_-]{1,40}$/.test(s);
 
@@ -22,6 +22,7 @@ function cleanGross(g) {
 export default async (req, context) => {
   const slug = context.params.slug;
   if (!okSlug(slug)) return json({ error: "not_found" }, 404);
+  await ensureEU();
   const store = db();
   const url = new URL(req.url);
 

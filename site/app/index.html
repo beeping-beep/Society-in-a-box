@@ -313,6 +313,7 @@ tr.p2 .pos i,tr.p3 .pos i{border-color:var(--line)}
 .libsearch{margin:6px 0 10px}
 .libitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.libitem small{display:block;color:var(--mute);font-size:13px}
 .chip.lib{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+.demobar{background:var(--flag);color:#221a00;font-size:14px;font-weight:600;padding:8px max(4vw,16px);display:flex;gap:6px 12px;justify-content:space-between;align-items:center;flex-wrap:wrap}.demobar a{color:#221a00;min-height:36px;display:inline-flex;align-items:center}
 .tourbar{position:sticky;top:0;z-index:6;background:var(--flag);color:#221a00;font-size:14px;font-weight:600;padding:8px max(4vw,16px);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .tourbar button{background:#221a00;color:var(--flag);border:0;border-radius:8px;min-height:36px;padding:0 12px;font:600 14px Inter,sans-serif;cursor:pointer}
 /* view card sheet */
@@ -360,7 +361,7 @@ h3.gh{margin:16px 0 4px}
 .bk-btns .btn{flex:1 1 0;margin:0;width:auto;box-shadow:none}
 .bk-btns .btn[aria-pressed=true]{background:var(--club);color:var(--on-club);border-color:var(--club)}
 .bk-btns .btn[data-bk=out][aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
-.bk-list{margin-top:10px;font-size:14px}.bk-list summary{cursor:pointer;color:var(--mute);min-height:36px;display:flex;align-items:center}
+.bk-list{margin-top:10px;font-size:14px}.bk-list summary{cursor:pointer;color:var(--club-ui);font-weight:600;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
 .bk-list p{margin:6px 0}
 .ecrow td{background:var(--soft);padding:12px 10px!important}
 .ecg{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin-bottom:6px}
@@ -1158,7 +1159,7 @@ async function makeCard(oid){const o=S.outings.find(x=>x.id===oid),r=result(o);i
     g.fillStyle='rgba(255,255,255,.12)';g.fillRect(100,yy+26,W-200,2)});
   y+=rest.length*76+30;const pr=[o.ntp?['Nearest the pin',pname(o.ntp)]:null,o.ld?['Longest drive',pname(o.ld)]:null].filter(Boolean);
   pr.forEach((p,i)=>{const px=80+i*470;g.fillStyle='rgba(255,255,255,.6)';g.font=`500 28px ${sans}`;g.fillText(p[0],px,y);g.fillStyle='#fff';fit(p[1],430,40,sans,600);g.fillText(p[1],px,y+50)});
-  g.fillStyle='rgba(255,255,255,.45)';g.font=`500 26px ${sans}`;g.fillText('Full table: tap the link in the group · Made with Society in a Box',80,H-60);
+  g.fillStyle='rgba(255,255,255,.45)';g.font=`500 26px ${sans}`;g.fillText('Full table: tap the link in the group · societyinabox.netlify.app',80,H-60);
   const blob=await new Promise(res=>cv.toBlob(res,'image/png'));const url=URL.createObjectURL(blob);
   $('#sheet').innerHTML=`<div class="sh-in" role="dialog" aria-modal="true" aria-label="Results image"><button class="x" data-close="1" aria-label="Close">×</button><h2>Results image</h2><img class="cardimg" src="${url}" alt="Results image for ${esc(o.venue)}"><div class="row" style="margin-top:12px">${dl?'<button class="btn go" id="saveImg">Save or share image</button>':''}</div><p class="note">${dl?'On a phone this opens the share sheet, so you can send it straight to WhatsApp.':'Press and hold the image to save it, then post it in the group.'}</p></div>`;
   $('#sheet').hidden=false;document.body.style.overflow='hidden';
@@ -1404,7 +1405,12 @@ dl={save:async({filename,data})=>{const f=new File([data],filename,{type:data.ty
 async function boot(){try{
   if(!SLUG){try{const d=JSON.parse($('#data').textContent);if(d&&Array.isArray(d.players)&&d.players.length){
       if(d.sampleBook){BOOK=d.sampleBook;delete d.sampleBook}
-      if(d.tour){TOUR=true;const ref=d.outings.find(o=>o.id===d.tour.today);if(ref){const dd=Math.round((new Date(todayISO()+'T12:00:00')-new Date(ref.date+'T12:00:00'))/864e5);d.outings.forEach(o=>o.date=addDays(o.date,dd))}
+      const shiftTo=(id,ahead)=>{const ref=d.outings.find(o=>o.id===id);if(!ref)return;const dd=Math.round((new Date(addDays(todayISO(),ahead)+'T12:00:00')-new Date(ref.date+'T12:00:00'))/864e5);
+        d.outings.forEach(o=>o.date=addDays(o.date,dd));if(d.notice&&d.notice.at)d.notice.at=addDays(d.notice.at,dd);if(d.mp&&Array.isArray(d.mp.deadlines))d.mp.deadlines=d.mp.deadlines.map(x=>x?addDays(x,dd):x);
+        const y0=d.outings[0]?.date?.slice(0,4),y1=d.outings.at(-1)?.date?.slice(0,4);if(y0)d.season=y0===y1?y0:`${y0}/${String(y1).slice(2)}`};
+      if(d.demoNext){shiftTo(d.demoNext.id,d.demoNext.days);delete d.demoNext;
+        const bar=document.createElement('div');bar.className='demobar';bar.innerHTML='<span>Demo society, made-up names.</span><a href="https://societyinabox.netlify.app/#price" target="_top">Get this for your society: €29 →</a>';document.body.prepend(bar)}
+      if(d.tour){TOUR=true;shiftTo(d.tour.today,0);
         TOURSUBS=d.tour.subs||{};delete d.tour;S=clean(d);canEdit=true;
         const bar=document.createElement('div');bar.className='tourbar';bar.innerHTML='<span id="tourwho"></span><button id="tourswap"></button>';document.body.prepend(bar);
         const sync=()=>{$('#tourwho').textContent=canEdit?'Tour · organiser view (nothing is saved)':'Tour · member view (nothing is saved)';$('#tourswap').textContent=canEdit?'See member view':'See organiser view'};

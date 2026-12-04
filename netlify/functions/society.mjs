@@ -1,13 +1,14 @@
 // GET  /api/society/:slug  -> the society's table (fees only with a valid organiser PIN)
 // PUT  /api/society/:slug  -> save changes (organiser PIN required, refuses stale saves)
 import {
-  db, okSlug, isOrganiser, publicView, validData, json, sleep,
+  db, ensureEU, okSlug, isOrganiser, publicView, validData, json, sleep,
   saveHistory, pruneHistory, etagOf, MAX_BYTES,
 } from "../lib/sib.mjs";
 
 export default async (req, context) => {
   const slug = context.params.slug;
   if (!okSlug(slug)) return json({ error: "not_found" }, 404);
+  await ensureEU();
   const store = db();
   const key = `soc/${slug}`;
   const pin = req.headers.get("x-pin") || "";
