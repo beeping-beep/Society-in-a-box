@@ -310,6 +310,9 @@ tr.p2 .pos i,tr.p3 .pos i{border-color:var(--line)}
 .sc2 .top{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.sc2 .top em{font:700 26px/1 var(--cond);font-style:normal}
 .sc2 ul{margin:6px 0;padding-left:18px;font-size:14px}.sc2 .acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .chip.ok{background:color-mix(in srgb,var(--good) 18%,transparent);color:var(--good)}.chip.wait{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
+.libsearch{margin:6px 0 10px}
+.libitem{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:10px 0;border-bottom:1px solid var(--line)}.libitem small{display:block;color:var(--mute);font-size:13px}
+.chip.lib{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
 /* 2s club */
 .pot{background:var(--club);color:var(--on-club);border-radius:14px;padding:16px 20px;margin-bottom:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 18px;align-items:center}
 .pot b{font:700 52px/1 var(--cond);color:var(--flag);grid-row:span 2}.pot small{opacity:.8;font-size:13px}.pot span{font-weight:600}
@@ -352,7 +355,7 @@ const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&
 const uid=()=>Math.random().toString(36).slice(2,8);
 const COLOURS={green:'#0f3d2e',navy:'#14284b',burgundy:'#5a1a2b',charcoal:'#24282c',royal:'#1d3f8f',teal:'#0e4a4f'};
 const DEFAULT={name:'',season:'',colour:'green',hex:'',badge:'',scoring:{mode:'position',posPts:[20,15,12,10,9,8,7,6,5,4,3,2,1],restPts:1,firstPts:25,bands:[{min:35,pts:17},{min:30,pts:14},{min:25,pts:10},{min:10,pts:5}],best:5},cuts:{on:false,win:2,second:1,span:3},players:[],outings:[],fees:{amount:null,paid:{}},link:'',twos:{on:false,entry:2,rollover:true},courses:[]};
-let wiz=null,feeDraft=null,cEdit=null,mc=null,SUBS={},usedSubs=new Set(),S=null,canEdit=false,art=null,dl=null,ask=null,askImg=null,scanning=false,tab='table',openOut=null,enterOut=null,draft=null,saving=false,profile=null,drawOut=null,drawSel=null,drawPrev=null,restored=false;
+let LIB=null,libQ='',wiz=null,feeDraft=null,cEdit=null,mc=null,SUBS={},usedSubs=new Set(),S=null,canEdit=false,art=null,dl=null,ask=null,askImg=null,scanning=false,tab='table',openOut=null,enterOut=null,draft=null,saving=false,profile=null,drawOut=null,drawSel=null,drawPrev=null,restored=false;
 
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
 function clean(d){const s={...DEFAULT,...(d||{})};s.fees={amount:null,paid:{},...(s.fees||{})};s.twos={on:false,entry:2,rollover:true,...(s.twos||{})};s.courses=Array.isArray(s.courses)?s.courses.filter(c=>c&&c.id):[];s.fees.paid={...(s.fees.paid||{})};s.scoring={...DEFAULT.scoring,...(s.scoring||{})};s.cuts={...DEFAULT.cuts,...(s.cuts||{})};
@@ -742,9 +745,9 @@ setup(){const s=S.scoring,c=S.cuts;
   <h3>Sharing</h3><div class="row"><label style="flex:3 1 260px">Link to post in the group<input id="su_link" value="${esc(S.link||'')}" placeholder="${esc(HERE())}" inputmode="url"></label></div><p class="note">Leave blank to use this page's own address. It goes at the bottom when anyone taps "Share the table".</p>
   <div class="cardfoot"><button class="btn go" id="saveSoc">Save society settings</button></div></section>
   <section class="card"><h2>Course cards <span class="dim" style="font:500 15px Inter,sans-serif">· ${S.courses.length}</span></h2><p class="note">Add each course's card (par and stroke index) before the season. Golfers' cards are checked against it.</p>
-  ${S.courses.map(c=>{const used=S.outings.filter(o=>courseFor(o)===c).length;return `<div class="crs"><div><b>${esc(c.name)}</b><small>Par ${sum(c.par)} · ${used} outing${used===1?'':'s'}</small></div><button class="btn" data-cedit="${esc(c.id)}">Edit</button></div>`}).join('')}
+  ${S.courses.map(c=>{const used=S.outings.filter(o=>courseFor(o)===c).length;return `<div class="crs"><div><b>${esc(c.name)}</b>${c.lib?' <span class="chip lib">Library</span>':''}<small>${c.tees?esc(c.tees)+' · ':''}Par ${sum(c.par)} · ${used} outing${used===1?'':'s'}</small></div><button class="btn" data-cedit="${esc(c.id)}">Edit</button></div>`}).join('')}
   ${(()=>{const miss=S.outings.filter(o=>!courseFor(o));return miss.length?`<p class="note" style="margin-top:12px">No card yet for: ${[...new Set(miss.map(o=>o.venue))].map(esc).join(', ')}.</p>`:''})()}
-  <div class="cardfoot"><button class="btn go" data-cnew="1">Add a course card</button></div></section>
+  <div class="cardfoot"><button class="btn" data-cnew="1">Type in a card</button><button class="btn go" data-clib="1">Choose from the library</button></div></section>
   <section class="card"><h2>Members <span class="dim" style="font:500 15px Inter,sans-serif">· ${S.players.length}</span></h2>${S.players.length?`<div class="mgrid"><span class="gh">Name</span><span class="gh">Handicap</span><span></span>${S.players.map(p=>`<input data-pn="${esc(p.id)}" value="${esc(p.name)}" aria-label="Name"><input class="n" data-ph="${esc(p.id)}" inputmode="decimal" value="${num(p.hc)?p.hc:''}" aria-label="Handicap for ${esc(p.name)}"><button class="btn bad ico" data-delp="${esc(p.id)}" aria-label="Remove ${esc(p.name)}">${ICON.trash}</button>`).join('')}</div>`:''}
   <label>Add members, one per line: name, handicap<textarea id="su_add" placeholder="Pat Murphy, 14&#10;Sean Kelly, 9"></textarea></label>
   <div class="cardfoot"><button class="btn go" id="saveMem">Save members</button></div></section>
@@ -827,6 +830,18 @@ function refreshCard(){const o=S.outings.find(x=>x.id===mc.oid),c=courseFor(o),h
   $('#outT').innerHTML=`<span>Out · ${T.grossF||'–'} strokes</span><span>${num(hc)?T.front+' pts':''}</span>`;$('#inT').innerHTML=`<span>In · ${T.grossB||'–'} strokes</span><span>${num(hc)?T.back+' pts':''}</span>`;
   if($('#mcTot'))$('#mcTot').textContent=T.total;$('#mcLeft').textContent=done?'All 18 holes in':(18-mc.gross.filter(g=>g!==null).length)+' holes to go';
   $('#mcCheck').innerHTML=claimCheck(T,parseInt(mc.claimed),hc,done);$('#sendCard').disabled=!(done&&mc.pid&&mc.marker)}
+function loadLib(){if(LIB&&LIB!=='error')return Promise.resolve(LIB);LIB='loading';
+  return fetch('/courses.json',{cache:'no-store'}).then(r=>r.ok?r.json():Promise.reject()).then(j=>{LIB=Array.isArray(j)?j.filter(c=>c&&c.id&&Array.isArray(c.par)&&c.par.length===18&&Array.isArray(c.si)&&c.si.length===18):[];return LIB}).catch(()=>{LIB='error';return LIB})}
+function libSheet(){const have=new Set(S.courses.map(c=>c.lib).filter(Boolean));
+  const body=LIB==='loading'||LIB===null?'<p class="note">Loading the library…</p>':LIB==='error'?'<p class="note">Couldn’t load the library. Check your signal and try again.</p>':
+    (()=>{const q=normName(libQ),list=LIB.filter(c=>!q||normName(c.name+' '+(c.county||'')).includes(q)).sort((a,b)=>a.name.localeCompare(b.name));
+      if(!LIB.length)return '<p class="note">The library is empty for now. New courses are added as scorecards come in. You can still type a card in yourself.</p>';
+      return list.length?list.map(c=>`<div class="libitem"><div><b>${esc(c.name)}</b><small>${esc([c.tees,c.county,'par '+sum(c.par)].filter(Boolean).join(' · '))}</small></div>${have.has(c.id)?'<span class="chip ok">Added</span>':`<button class="btn go" data-libadd="${esc(c.id)}">Add</button>`}</div>`).join(''):'<p class="note">No course by that name in the library yet.</p>'})();
+  $('#sheet').innerHTML=`<div class="sh-in" role="dialog" aria-modal="true" aria-label="Course library"><button class="x" data-close="1" aria-label="Close">×</button>
+  <h2>Course library</h2><p class="note">Cards checked against the course's own scorecard. Add the ones your society plays.</p>
+  <input class="libsearch" id="libq" type="search" placeholder="Search courses" value="${esc(libQ)}" aria-label="Search courses"><div id="liblist">${body}</div>
+  <p class="note" style="margin-top:14px">Course missing? Email a photo of its scorecard to <a href="mailto:${FEEDBACK}?subject=${encodeURIComponent('Course card for the library')}">${FEEDBACK}</a> and it'll be added.</p></div>`;
+  $('#sheet').hidden=false;document.body.style.overflow='hidden'}
 function coursePrev(){const c=cEdit,par=nums(c.parT),si=nums(c.siT),err=c.name.trim()?checkCourse(par,si):['Give the course a name'];
   const dupSi=n=>si.filter(x=>x===n).length>1;
   const grid=(a,lab,bad)=>[0,9].map(st=>`<span class="h">${st?'In':'Out'}</span>${Array.from({length:9},(_,k)=>{const v=a[st+k];return `<span class="${bad(v)?'bad':''}">${num(v)?v:'·'}</span>`}).join('')}`).join('');
@@ -987,12 +1002,17 @@ $('#foot').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.id==='loginBtn'){loginSheet();return}
   if(b.id==='logoutBtn'){setPin('');canEdit=false;feeDraft=null;draft=null;wiz=null;load().then(render).catch(()=>render());toast('Logged out on this phone');return}});
 $('#sheet').addEventListener('click',async e=>{const b=e.target.closest('button');
+  if(b&&b.dataset.libadd){const L=Array.isArray(LIB)?LIB.find(c=>c.id===b.dataset.libadd):null;if(!L)return;b.disabled=true;
+    const n=copy();if(!n.courses.some(c=>c.lib===L.id))n.courses.push({id:'c'+uid(),lib:L.id,name:L.name,tees:L.tees||'',par:[...L.par],si:[...L.si]});n.courses.sort((a,c)=>a.name.localeCompare(c.name));
+    if(await save(n,L.name+' card added'))libSheet();else b.disabled=false;return}
   if(b&&b.id==='ce_save'){const par=nums(cEdit.parT),si=nums(cEdit.siT);if(checkCourse(par,si).length||!cEdit.name.trim())return;
-    const n=copy();const c={id:cEdit.id||'c'+uid(),name:cEdit.name.trim(),par:par.slice(0,18),si:si.slice(0,18)};const i=n.courses.findIndex(x=>x.id===c.id);if(i>=0)n.courses[i]=c;else n.courses.push(c);
+    const n=copy();const c={id:cEdit.id||'c'+uid(),name:cEdit.name.trim(),par:par.slice(0,18),si:si.slice(0,18)};if(cEdit.tees)c.tees=cEdit.tees;const old=S.courses.find(x=>x.id===c.id);if(old&&old.lib&&old.par.join()===c.par.join()&&old.si.join()===c.si.join())c.lib=old.lib;const i=n.courses.findIndex(x=>x.id===c.id);if(i>=0)n.courses[i]=c;else n.courses.push(c);
     n.courses.sort((a,b)=>a.name.localeCompare(b.name));b.disabled=true;if(await save(n,c.name+' card saved'))closeSheet();else b.disabled=false;return}
   if(b&&b.id==='ce_del'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to delete';return}const n=copy();n.courses=n.courses.filter(x=>x.id!==cEdit.id);n.outings.forEach(o=>{if(o.course===cEdit.id)delete o.course});if(await save(n,'Card deleted'))closeSheet();return}
 });
-$('#sheet').addEventListener('input',e=>{const x=e.target;if(!cEdit)return;
+$('#sheet').addEventListener('input',e=>{const x=e.target;
+  if(x.id==='libq'){libQ=x.value;const pos=x.selectionStart;libSheet();const el=$('#libq');el.focus();el.setSelectionRange(pos,pos);return}
+  if(!cEdit)return;
   if(x.id==='ce_n'){cEdit.name=x.value;refreshCourse();return}
   if(x.id==='ce_p'||x.id==='ce_s'){cEdit[x.id==='ce_p'?'parT':'siT']=x.value;refreshCourse()}});
 $('#sheet').addEventListener('click',e=>{const m=e.target.closest('[data-me]');if(m){const id=m.dataset.me;setMe(getMe()===id?null:id);toast(getMe()?'Got it — you\u2019re highlighted in the table':'Cleared');closeSheet();render();return}
@@ -1019,7 +1039,8 @@ $('#view').addEventListener('click',async e=>{const t=e.target.closest('button')
       if(!getMe())setMe(mc.pid);
       $('#view').innerHTML=`<div class="empty">${ICON.flag}<p><b>Card sent.</b> The organiser will check it and add it to the table.</p><button class="btn" data-t2="table">Back to the table</button></div>`;scrollTo(0,0)}
     catch(_){toast('Couldn’t send. Your card is kept on this phone; try again when you have signal.');t.disabled=false;t.textContent='Send my card to the organiser'}return}
-  if(t.dataset.cnew||t.dataset.cedit){const c=S.courses.find(x=>x.id===t.dataset.cedit);cEdit=c?{id:c.id,name:c.name,parT:c.par.join(' '),siT:c.si.join(' ')}:{id:'',name:'',parT:'',siT:''};courseSheet();return}
+  if(t.dataset.cnew||t.dataset.cedit){const c=S.courses.find(x=>x.id===t.dataset.cedit);cEdit=c?{id:c.id,name:c.name,parT:c.par.join(' '),siT:c.si.join(' '),lib:c.lib||'',tees:c.tees||''}:{id:'',name:'',parT:'',siT:''};courseSheet();return}
+  if(t.dataset.clib){libQ='';libSheet();loadLib().then(()=>{if(!$('#sheet').hidden&&$('#libq'))libSheet()});return}
   if(t.dataset.subre){delete SUBS[draft.id];render();return}
   if(t.dataset.subview){const o=S.outings.find(x=>x.id===draft.id),sc=(SUBS[o.id]||[]).find(x=>x.player===t.dataset.subview);if(sc)subView(o,sc);return}
   if(t.dataset.subuse||t.dataset.suball){const o=S.outings.find(x=>x.id===draft.id),L=SUBS[o.id]||[];let n=0;
