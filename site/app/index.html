@@ -840,7 +840,7 @@ function libSheet(){const have=new Set(S.courses.map(c=>c.lib).filter(Boolean));
   $('#sheet').innerHTML=`<div class="sh-in" role="dialog" aria-modal="true" aria-label="Course library"><button class="x" data-close="1" aria-label="Close">×</button>
   <h2>Course library</h2><p class="note">Cards checked against the course's own scorecard. Add the ones your society plays.</p>
   <input class="libsearch" id="libq" type="search" placeholder="Search courses" value="${esc(libQ)}" aria-label="Search courses"><div id="liblist">${body}</div>
-  <p class="note" style="margin-top:14px">Course missing? Email a photo of its scorecard to <a href="mailto:${FEEDBACK}?subject=${encodeURIComponent('Course card for the library')}">${FEEDBACK}</a> and it'll be added.</p></div>`;
+  <p class="note" style="margin-top:14px">Course missing? <a href="mailto:${FEEDBACK}?subject=${encodeURIComponent('Course card for the library')}">Email a photo of its scorecard</a> and it'll be added.</p></div>`;
   $('#sheet').hidden=false;document.body.style.overflow='hidden'}
 function coursePrev(){const c=cEdit,par=nums(c.parT),si=nums(c.siT),err=c.name.trim()?checkCourse(par,si):['Give the course a name'];
   const dupSi=n=>si.filter(x=>x===n).length>1;
