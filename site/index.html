@@ -1,0 +1,202 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Society in a Box: the league table app for Irish golf societies</title>
+<meta name="description" content="Your golf society's league table, results, draw and rules on one link. Built in Ireland by a society organiser. From €49 a season.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{--green:#0f3d2e;--green2:#16533f;--cream:#f6f3ea;--ink:#1b1f1c;--mute:#5d665f;--line:#ddd7c7;--flag:#f4c430;--white:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--cream);color:var(--ink);font:17px/1.6 Inter,system-ui,sans-serif}
+a{color:inherit}
+.wrap{max-width:1100px;margin:0 auto;padding:0 max(5vw,18px)}
+h1,h2,h3,.num{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;letter-spacing:.2px}
+h1{font-size:clamp(42px,7.5vw,78px);margin:0 0 18px;text-wrap:balance}
+h2{font-size:clamp(32px,5vw,46px);margin:0 0 14px;text-wrap:balance}
+h3{font-size:24px;margin:0 0 6px}
+p{margin:0 0 14px}
+.btn{display:inline-flex;align-items:center;justify-content:center;min-height:52px;padding:0 24px;border-radius:12px;font-weight:600;text-decoration:none;background:var(--flag);color:#221a00;border:2px solid var(--flag)}
+.btn.ghost{background:transparent;color:inherit;border-color:currentColor}
+.btn:focus-visible{outline:3px solid var(--flag);outline-offset:3px}
+/* hero */
+.hero{background:var(--green);color:var(--white);padding:28px 0 0;overflow:hidden}
+.top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:clamp(36px,7vw,80px)}
+.logo{font-family:"Barlow Condensed";font-weight:700;font-size:24px;letter-spacing:.5px;display:flex;gap:10px;align-items:center}
+.logo i{width:14px;height:20px;background:var(--flag);clip-path:polygon(0 0,100% 30%,0 60%);display:inline-block}
+.top a{font-size:15px;opacity:.85}
+.hero-grid{display:grid;grid-template-columns:1.05fr .95fr;gap:clamp(24px,5vw,64px);align-items:end}
+.lead{font-size:clamp(18px,2.2vw,21px);color:#d9e6df;max-width:34ch}
+.cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 clamp(36px,6vw,72px)}
+.phone{background:#0b2e22;border-radius:28px 28px 0 0;padding:14px 14px 0;box-shadow:0 -10px 40px rgba(0,0,0,.25);height:min(560px,70vh);min-height:420px}
+.phone iframe{width:100%;height:100%;border:0;border-radius:18px 18px 0 0;background:#fff;display:block}
+.phone-cap{font-size:13px;color:#a9c3b7;text-align:center;margin:10px 0 0}
+/* sections */
+section{padding:clamp(56px,9vw,104px) 0}
+.kicker{font-size:14px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;color:var(--green2);margin:0 0 10px}
+.pain{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:28px}
+.pain div{border-top:3px solid var(--ink);padding-top:14px}
+.feat{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:28px 40px;margin-top:34px}
+.feat div{display:grid;grid-template-columns:44px 1fr;gap:4px 14px}
+.feat .num{grid-row:span 2;font-size:40px;color:var(--green2);line-height:1}
+.feat p{color:var(--mute);margin:0}
+.steps{background:var(--white);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.steps ol{list-style:none;padding:0;margin:30px 0 0;display:grid;grid-template-columns:repeat(3,1fr);gap:28px;counter-reset:s}
+.steps li{counter-increment:s}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:44px;height:44px;border-radius:50%;background:var(--green);color:#fff;font-family:"Barlow Condensed";font-size:24px;margin-bottom:12px}
+.steps p{color:var(--mute)}
+/* pricing */
+.founding{background:var(--flag);color:#221a00;border-radius:16px;padding:20px 24px;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;justify-content:space-between;margin:28px 0}
+.founding strong{font-family:"Barlow Condensed";font-size:28px;display:block;line-height:1.1}
+.founding .btn{background:#221a00;color:var(--flag);border-color:#221a00}
+.tiers{display:grid;grid-template-columns:minmax(0,520px);gap:18px}
+.tier{background:var(--white);border:1px solid var(--line);border-radius:18px;padding:28px;display:flex;flex-direction:column}
+.tier.best{background:var(--green);color:#fff;border-color:var(--green)}
+.price{font-family:"Barlow Condensed";font-size:64px;font-weight:700;line-height:1;margin:8px 0 2px}
+.per{color:var(--mute);font-size:15px;margin-bottom:18px}
+.tier.best .per,.tier.best li{color:#d9e6df}
+.tier ul{list-style:none;padding:0;margin:0 0 24px;flex:1}
+.tier li{padding:8px 0 8px 28px;position:relative;border-bottom:1px solid rgba(0,0,0,.07)}
+.tier.best li{border-color:rgba(255,255,255,.12)}
+.tier li::before{content:"";position:absolute;left:2px;top:15px;width:12px;height:7px;border-left:2.5px solid var(--green2);border-bottom:2.5px solid var(--green2);transform:rotate(-45deg)}
+.tier.best li::before{border-color:var(--flag)}
+.tag{display:inline-block;font-size:13px;font-weight:600;background:var(--flag);color:#221a00;border-radius:999px;padding:3px 10px;margin-left:8px;vertical-align:middle;font-family:Inter}
+.small{font-size:14px;color:var(--mute);margin-top:14px}
+/* faq */
+details{border-bottom:1px solid var(--line);padding:4px 0}
+summary{cursor:pointer;font-weight:600;min-height:52px;display:flex;align-items:center;list-style:none}
+summary::after{content:"+";margin-left:auto;font-size:24px;color:var(--green2)}
+details[open] summary::after{content:"–"}
+details p{color:var(--mute)}
+/* contact */
+.contact{background:var(--green);color:#fff;text-align:center}
+.contact p{color:#d9e6df;max-width:46ch;margin:0 auto 26px}
+.contact .mail{display:block;margin-top:16px;color:#d9e6df;font-size:15px;word-break:break-all}
+footer{padding:28px 0;font-size:14px;color:var(--mute)}
+@media(max-width:820px){
+  .hero-grid,.tiers,.pain,.steps ol{grid-template-columns:1fr}
+  .phone{height:480px}
+}
+</style>
+</head>
+<body>
+<header class="hero">
+  <div class="wrap">
+    <nav class="top" aria-label="Main">
+      <span class="logo"><i aria-hidden="true"></i>Society in a Box</span>
+      <a href="#pricing">Pricing</a>
+    </nav>
+    <div class="hero-grid">
+      <div>
+        <h1>Your society's league table, sorted.</h1>
+        <p class="lead">Results, standings, the draw and the rules on one link the whole society can open on their phone. No more spreadsheets or WhatsApp screenshots.</p>
+        <div class="cta">
+          <a class="btn" href="#pricing">See prices</a>
+          <a class="btn ghost" href="demo/" target="_blank" rel="noopener">Open the full demo</a>
+        </div>
+      </div>
+      <div>
+        <div class="phone"><iframe src="demo/" title="Demo of Society in a Box: The Fairway Fellas league table" loading="lazy"></iframe></div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<main>
+  <section>
+    <div class="wrap">
+      <p class="kicker">Built by a society organiser</p>
+      <h2>Running a golf society shouldn't be a second job.</h2>
+      <p style="max-width:60ch">Somebody does the table every outing: chasing scores, fixing handicaps, working out points, posting it in the group. Society in a Box does the sums for you and gives every member one link to check.</p>
+      <div class="pain">
+        <div><h3>No more spreadsheets</h3><p>Enter the Stableford scores and the table updates itself.</p></div>
+        <div><h3>No more "what's the table?"</h3><p>One link in the WhatsApp group. Everyone sees the same thing, live.</p></div>
+        <div><h3>No more arguments</h3><p>The rules and points system are written up for all to see.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap">
+      <p class="kicker">What's in the box</p>
+      <h2>Everything a society season needs.</h2>
+      <div class="feat">
+        <div><span class="num">01</span><h3>Live league table</h3><p>Points by finishing position or Stableford bands, best-of-N rounds, with a leader banner up top.</p></div>
+        <div><span class="num">02</span><h3>Fast results entry</h3><p>Type in scores after each outing, or snap the scorecards, and the standings update in seconds.</p></div>
+        <div><span class="num">03</span><h3>Handicap cuts</h3><p>Optional automatic cuts for winners, so the same lad doesn't win every month.</p></div>
+        <div><span class="num">04</span><h3>The draw</h3><p>Random tee-time groups for each outing, done fairly and shown to all.</p></div>
+        <div><span class="num">05</span><h3>Fixtures and rules</h3><p>The season's venues, dates and tee times, plus the rules page that settles every debate.</p></div>
+        <div><span class="num">06</span><h3>Your colours, your name</h3><p>Your society name, season and colours. Members only view; only the organiser can edit.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="steps">
+    <div class="wrap">
+      <p class="kicker">How it works</p>
+      <h2>Up and running in a day.</h2>
+      <ol>
+        <li><h3>Get in touch</h3><p>Send an email with your society's name and roughly how many members you have.</p></li>
+        <li><h3>We set it up</h3><p>Your society's own copy, in your colours, with your season's fixtures added.</p></li>
+        <li><h3>Share the link</h3><p>Drop it in the group chat. You enter results; everyone else just looks.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <section id="pricing">
+    <div class="wrap">
+      <p class="kicker">Pricing</p>
+      <h2>One price per season. No monthly fees.</h2>
+      <p style="max-width:60ch">Split across a 20-member society, it works out at about €2.50 a head: less than a coffee at the turn.</p>
+
+      <div class="founding">
+        <div><strong>Founding offer: €29 for your first season</strong>For the first 10 societies, in return for honest feedback.</div>
+        <a class="btn" href="mailto:kevinreid19800@gmail.com?subject=Society%20in%20a%20Box%20%E2%80%94%20Founding%20offer&body=Society%20name%3A%0AHow%20many%20members%3A%0A">Claim a founding spot</a>
+      </div>
+
+      <div class="tiers">
+        <div class="tier best">
+          <h3>Society</h3>
+          <div class="price">€49</div>
+          <div class="per">per season</div>
+          <ul>
+            <li>Live league table</li>
+            <li>Results entry after each outing</li>
+            <li>Tee-time draw</li>
+            <li>Fixtures and rules page</li>
+            <li>Your name and colours</li>
+            <li>Set up for you, fixtures included</li>
+          </ul>
+          <a class="btn" href="mailto:kevinreid19800@gmail.com?subject=Society%20in%20a%20Box&body=Society%20name%3A%0AHow%20many%20members%3A%0A">Get it for your society</a>
+        </div>
+      </div>
+      <p class="small">Prices include everything; there's no per-member charge.</p>
+    </div>
+  </section>
+
+  <section style="padding-top:0">
+    <div class="wrap" style="max-width:820px">
+      <p class="kicker">Questions</p>
+      <h2>Good to know</h2>
+      <details><summary>Do members need to download an app?</summary><p>No. It's a web page. Members tap the link and it opens on any phone or computer.</p></details>
+      <details><summary>Who can change the table?</summary><p>Only the organiser. Everyone else can view it but not edit it.</p></details>
+      <details><summary>Does it work out handicaps?</summary><p>You enter each player's handicap for the day and their Stableford score; it works out the points and the table from there. It doesn't replace your official club handicap.</p></details>
+      <details><summary>What if our points system is different?</summary><p>Points can go by finishing position or by Stableford score bands, you choose how many rounds count, and handicap cuts are optional. If you run something unusual, ask and we'll see if it fits.</p></details>
+      <details><summary>How do we pay?</summary><p>Once you've had a look and you're happy, we'll send payment details by email. One payment covers the whole season.</p></details>
+    </div>
+  </section>
+
+  <section class="contact">
+    <div class="wrap">
+      <h2>Want it for your society?</h2>
+      <p>Send a quick email with your society's name. You'll hear back within a day or two.</p>
+      <a class="btn" href="mailto:kevinreid19800@gmail.com?subject=Society%20in%20a%20Box&body=Society%20name%3A%0AHow%20many%20members%3A%0A">Email Kevin</a>
+      <span class="mail">kevinreid19800@gmail.com</span>
+    </div>
+  </section>
+</main>
+<footer><div class="wrap">Society in a Box · Made in Ireland by a society organiser</div></footer>
+</body>
+</html>

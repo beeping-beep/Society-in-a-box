@@ -1,0 +1,28 @@
+[build]
+  publish = "site"
+
+[functions]
+  directory = "netlify/functions"
+  node_bundler = "esbuild"
+
+# Every society's page is the same app; it reads the society from the address.
+[[redirects]]
+  from = "/s/*"
+  to = "/app/index.html"
+  status = 200
+
+# Keep society pages and the admin page out of search engines.
+[[headers]]
+  for = "/s/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/admin/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+
+[[headers]]
+  for = "/app/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"

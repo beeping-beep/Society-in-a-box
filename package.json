@@ -1,0 +1,9 @@
+{
+  "name": "society-in-a-box",
+  "private": true,
+  "type": "module",
+  "description": "League table app for golf societies",
+  "dependencies": {
+    "@netlify/blobs": ">=8.1.0"
+  }
+}

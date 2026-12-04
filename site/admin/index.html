@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en-IE">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Society in a Box admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: the secretary's back office: plain, quick, no surprises
+   IDEA: the society register: one line per society, the keys to each kept here
+   PICTURE: the register list itself, with the "new society" form at the top
+   COLOUR and TYPE: society green band, white page, flag-yellow for PINs; Barlow Condensed + Inter
+   LAYOUT: band with title, then create form, then the register; one column */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#0c1311);--ink:light-dark(#15201b,#e9efec);--mute:light-dark(#5e6b65,#9aa8a2);--line:light-dark(#e0e6e3,#23302b);--soft:light-dark(#f2f5f3,#141e1a);--club:#0f3d2e;--flag:#f5c518;--red:#c8372d}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+header{background:var(--club);color:#fff;padding:22px max(5vw,16px)}
+header h1{font:700 clamp(30px,5vw,42px)/1.05 "Barlow Condensed",sans-serif;margin:0}
+header p{margin:4px 0 0;color:#ffffffc4;font-size:15px}
+main{max-width:860px;margin:0 auto;padding:22px max(5vw,16px) 60px}
+h2{font:700 26px "Barlow Condensed",sans-serif;margin:26px 0 8px}
+label{display:block;font-size:14px;color:var(--mute)}
+input,select{font:16px Inter,sans-serif;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);width:100%;margin-top:4px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-bottom:10px}.row>label{flex:1 1 180px}
+.btn{min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:600 15px Inter,sans-serif;cursor:pointer}
+.btn.go{background:var(--club);color:#fff;border-color:var(--club)}.btn.bad{color:var(--red)}
+.btn:disabled{opacity:.6;cursor:default}
+:focus-visible{outline:3px solid var(--flag);outline-offset:2px}
+.note{color:var(--mute);font-size:14px;margin:4px 0 12px}
+.card{border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px}
+.card h3{margin:0;font-size:18px}.card .meta{color:var(--mute);font-size:14px}
+.card a{color:inherit;word-break:break-all}
+.acts{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.done{border:2px solid var(--flag);border-radius:14px;padding:16px;margin:14px 0;background:light-dark(#fffbe6,#2a2610)}
+.pin{font:700 44px/1 "Barlow Condensed",sans-serif;letter-spacing:6px;margin:6px 0}
+textarea{width:100%;min-height:150px;font:14px/1.45 ui-monospace,Menlo,monospace;padding:10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink)}
+.hist{margin:10px 0 0;padding:0;list-style:none}.hist li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:6px 0;border-top:1px solid var(--line);font-size:14px}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--club);color:#fff;padding:10px 18px;border-radius:10px;opacity:0;transition:opacity .25s;pointer-events:none}
+.toast.on{opacity:1}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<header><h1>Society in a Box admin</h1><p>Make societies, hand out PINs, fix mistakes.</p></header>
+<main>
+  <section id="keyBox" hidden>
+    <h2>Admin key</h2>
+    <p class="note">Paste the admin key Claude gave you. It's remembered on this phone only.</p>
+    <form id="keyForm" class="row"><label>Admin key<input id="keyIn" type="password" autocomplete="off"></label><button class="btn go" type="submit">Open</button></form>
+    <p class="note" id="keyMsg" role="status"></p>
+  </section>
+
+  <section id="appBox" hidden>
+    <h2>New society</h2>
+    <form id="newForm">
+      <div class="row"><label style="flex:2 1 240px">Society name<input id="nName" placeholder="e.g. Naas Golf Society" required></label><label style="flex:0 1 140px">Season<input id="nSeason" placeholder="2027"></label></div>
+      <div class="row"><label style="flex:0 1 200px">Colour<select id="nColour"><option>green</option><option>navy</option><option>burgundy</option><option>charcoal</option><option>royal</option><option>teal</option></select></label><button class="btn go" type="submit" id="nGo">Create society</button></div>
+    </form>
+    <div id="made"></div>
+
+    <h2>Societies</h2>
+    <div id="list"><p class="note">Loading…</p></div>
+
+    <h2>Backup</h2>
+    <p class="note">Every society's full data in one file. Worth doing at the end of each month.</p>
+    <div class="acts"><button class="btn" id="backup">Make a backup</button><button class="btn bad" id="forget">Forget admin key on this phone</button></div>
+    <div id="backupOut"></div>
+  </section>
+</main>
+<div class="toast" id="toast" role="status"></div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const KK='sib-admin-key';
+const getKey=()=>{try{return localStorage.getItem(KK)||''}catch(_){return ''}};
+const setKey=k=>{try{k?localStorage.setItem(KK,k):localStorage.removeItem(KK)}catch(_){}};
+const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
+const link=slug=>location.origin+'/s/'+slug;
+const when=iso=>iso?new Date(iso).toLocaleString('en-IE',{day:'numeric',month:'short',hour:'2-digit',minute:'2-digit'}):'never';
+
+async function api(action,body){
+  const r=await fetch('/api/admin/'+action,{method:'POST',headers:{'content-type':'application/json','x-admin-key':getKey()},body:JSON.stringify(body||{})});
+  if(r.status===401){setKey('');show();throw new Error('That admin key isn’t right')}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||'Something went wrong');
+  return j}
+
+function welcome(name,slug,pin){return `Hi! ${name} is set up on Society in a Box.\n\nYour society's page (share this with the members):\n${link(slug)}\n\nTo enter results: open the page, tap "Log in" at the bottom and use this PIN:\n${pin}\n\nKeep the PIN to yourself. Members don't need it.`}
+function pinBox(title,name,slug,pin){
+  const msg=welcome(name,slug,pin);
+  $('#made').innerHTML=`<div class="done"><b>${esc(title)}</b><p class="note" style="margin:6px 0 0">Organiser PIN for ${esc(name)}. It's only shown now, so send it before you leave this page.</p><div class="pin">${esc(pin)}</div><p class="note"><a href="${esc(link(slug))}" target="_blank" rel="noopener">${esc(link(slug))}</a></p><label>Message for the organiser<textarea id="wel" readonly>${esc(msg)}</textarea></label><div class="acts"><button class="btn go" id="copyWel">Copy message</button></div></div>`;
+  $('#copyWel').onclick=async()=>{try{await navigator.clipboard.writeText(msg);toast('Copied — paste it into WhatsApp')}catch(_){$('#wel').select();toast('Press and hold to copy')}};
+  $('#made').scrollIntoView({behavior:'smooth',block:'start'})}
+
+async function refresh(){
+  try{const {societies}=await api('list');
+    $('#list').innerHTML=societies.length?societies.map(s=>`<div class="card" data-slug="${esc(s.slug)}"><h3>${esc(s.name)}${s.season?' '+esc(s.season):''}</h3>
+      <div class="meta">${s.players} members · ${s.played} of ${s.outings} outings played · last change ${esc(when(s.updatedAt))}</div>
+      <div class="meta"><a href="${esc(link(s.slug))}" target="_blank" rel="noopener">${esc(link(s.slug))}</a></div>
+      <div class="acts"><button class="btn" data-reset="${esc(s.slug)}" data-name="${esc(s.name)}">New PIN</button><button class="btn" data-hist="${esc(s.slug)}">Earlier versions</button></div><div class="histbox"></div></div>`).join(''):'<p class="note">No societies yet. Make the first one above.</p>'}
+  catch(e){$('#list').innerHTML=`<p class="note">${esc(e.message)}</p>`}}
+
+function show(){const k=getKey();$('#keyBox').hidden=!!k;$('#appBox').hidden=!k;if(k)refresh()}
+
+$('#keyForm').onsubmit=async e=>{e.preventDefault();const k=$('#keyIn').value.trim();if(!k)return;setKey(k);$('#keyMsg').textContent='Checking…';
+  try{await api('list');$('#keyMsg').textContent='';show()}catch(err){$('#keyMsg').textContent=err.message}};
+
+$('#newForm').onsubmit=async e=>{e.preventDefault();const b=$('#nGo');b.disabled=true;
+  try{const name=$('#nName').value.trim();const r=await api('create',{name,season:$('#nSeason').value.trim(),colour:$('#nColour').value});
+    pinBox('Society created',name,r.slug,r.pin);$('#nName').value='';refresh()}
+  catch(err){toast(err.message)}finally{b.disabled=false}};
+
+$('#list').addEventListener('click',async e=>{const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.reset){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again: old PIN stops working';return}
+    b.disabled=true;try{const r=await api('reset-pin',{slug:b.dataset.reset});pinBox('New PIN made',b.dataset.name,r.slug,r.pin)}catch(err){toast(err.message)}finally{b.disabled=false;delete b.dataset.sure;b.textContent='New PIN'}return}
+  if(b.dataset.hist){const box=b.closest('.card').querySelector('.histbox');if(box.innerHTML){box.innerHTML='';return}
+    try{const {versions}=await api('history',{slug:b.dataset.hist});
+      box.innerHTML=versions.length?`<ul class="hist">${versions.slice(0,15).map(v=>`<li><span>Before the save at ${esc(when(v.savedAt))}</span><button class="btn" data-restore="${esc(v.key)}" data-slug="${esc(b.dataset.hist)}">Put this back</button></li>`).join('')}</ul>`:'<p class="note">No earlier versions yet.</p>'}
+    catch(err){toast(err.message)}return}
+  if(b.dataset.restore){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='Tap again to restore';return}
+    b.disabled=true;try{await api('restore',{slug:b.dataset.slug,key:b.dataset.restore});toast('Restored. The version it replaced is kept too.');refresh()}catch(err){toast(err.message);b.disabled=false}}});
+
+$('#backup').onclick=async()=>{const b=$('#backup');b.disabled=true;
+  try{const j=await api('backup');const text=JSON.stringify(j,null,1);const name='society-in-a-box-backup-'+new Date().toLocaleDateString('en-CA')+'.json';
+    const blob=new Blob([text],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;document.body.appendChild(a);a.click();a.remove();
+    $('#backupOut').innerHTML=`<p class="note">Saved ${esc(name)} (${Object.keys(j.societies).length} societies) to your downloads.</p>`}
+  catch(err){toast(err.message)}finally{b.disabled=false}};
+$('#forget').onclick=()=>{setKey('');show()};
+show();
+}
+</script>
+</body>
+</html>
