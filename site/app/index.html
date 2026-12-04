@@ -398,7 +398,7 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8);
 const COLOURS={green:'#0f3d2e',navy:'#14284b',burgundy:'#5a1a2b',charcoal:'#24282c',royal:'#1d3f8f',teal:'#0e4a4f'};
-const DEFAULT={name:'',season:'',colour:'green',hex:'',badge:'',scoring:{mode:'position',posPts:[20,15,12,10,9,8,7,6,5,4,3,2,1],restPts:1,firstPts:25,bands:[{min:35,pts:17},{min:30,pts:14},{min:25,pts:10},{min:10,pts:5}],best:5},cuts:{on:false,win:2,second:1,span:3},players:[],outings:[],fees:{amount:null,paid:{}},link:'',twos:{on:false,entry:2,rollover:true},courses:[],mp:{on:false,name:'Matchplay',allow:100,entrants:[],draw:[],results:{},deadlines:[]},goty:{on:false,name:'Golfer of the Year',scoring:{mode:'field',fieldBonus:5,posPts:[20,15,12,10,9,8,7,6,5,4,3,2,1],restPts:1,firstPts:25,bands:[{min:35,pts:17},{min:30,pts:14},{min:25,pts:10},{min:10,pts:5}],best:5}}};
+const DEFAULT={name:'',season:'',colour:'green',hex:'',badge:'',scoring:{mode:'position',posPts:[20,15,12,10,9,8,7,6,5,4,3,2,1],restPts:1,firstPts:25,bands:[{min:35,pts:17},{min:30,pts:14},{min:25,pts:10},{min:10,pts:5}],best:5},cuts:{on:false,win:2,second:1,span:3},players:[],outings:[],fees:{amount:null,paid:{}},link:'',twos:{on:false,entry:2,rollover:true},courses:[],mp:{on:false,name:'Matchplay',allow:100,entrants:[],draw:[],results:{},deadlines:[]},goty:{on:false,name:'Golfer of the Year',scoring:{mode:'field',fieldBonus:3,posPts:[20,15,12,10,9,8,7,6,5,4,3,2,1],restPts:1,firstPts:25,bands:[{min:35,pts:17},{min:30,pts:14},{min:25,pts:10},{min:10,pts:5}],best:5}}};
 let TOUR=false,TOURSUBS={},LIB=null,libQ='',wiz=null,feeDraft=null,cEdit=null,mc=null,SUBS={},usedSubs=new Set(),S=null,canEdit=false,art=null,dl=null,ask=null,askImg=null,scanning=false,tab='table',openOut=null,enterOut=null,draft=null,saving=false,profile=null,drawOut=null,drawSel=null,drawPrev=null,restored=false;
 
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
@@ -433,7 +433,7 @@ function places(r){const ord=[...r.e];const mv=id=>{const i=ord.findIndex(x=>x.i
   list.forEach((x,i)=>{let p=i+1;if(!x.fix&&prev&&!prev.fixHold&&prev.s===x.s)p=prev.p;if(!r.first&&i>0&&list[0].s===x.s)p=1;prev={s:x.s,p,fixHold:!!x.fix};pl[x.id]=p});
   return pl}
 function outingPts(o){const r=result(o),out={};if(!r)return out;
-  if(S.scoring.mode==='field'){const pl=places(r),n=r.e.length,bonus=num(S.scoring.fieldBonus)?S.scoring.fieldBonus:5;for(const x of r.e)out[x.id]=pl[x.id]===1?n+bonus:Math.max(0,n-pl[x.id]);return out}
+  if(S.scoring.mode==='field'){const pl=places(r),n=r.e.length,bonus=num(S.scoring.fieldBonus)?S.scoring.fieldBonus:3;for(const x of r.e)out[x.id]=pl[x.id]===1?n+bonus:Math.max(1,n-pl[x.id]+1);return out}
   if(S.scoring.mode==='position'){const pl=places(r),P=PP(),rest=num(S.scoring.restPts)?S.scoring.restPts:1;for(const x of r.e)out[x.id]=P[pl[x.id]-1]??rest;return out}
   const win=r.first?[r.first]:r.e.filter(x=>x.s===r.e[0].s).map(x=>x.id);
   for(const x of r.e)out[x.id]=win.includes(x.id)?S.scoring.firstPts:band(x.s);return out}
@@ -474,7 +474,7 @@ const MPRES=['1 up','2 up','2&1','3&2','4&3','5&4','6&5','7&6','8&7','9&8','10&8
 let mpSel=null;
 const gotyName=()=>(S.goty.name||'Golfer of the Year').trim()||'Golfer of the Year';
 function withGoty(fn){const keep=S.scoring;S.scoring={...DEFAULT.scoring,...S.goty.scoring};try{return fn()}finally{S.scoring=keep}}
-function scoringText(sc){if(sc.mode==='field'){const b=num(sc.fieldBonus)?sc.fieldBonus:5;return `The winner of each outing gets one point for every player in the field, plus ${b} bonus. Everyone else gets the number of players less their finishing place (in a field of 12, 2nd gets 10, 3rd gets 9 and so on). Every outing counts.`}
+function scoringText(sc){if(sc.mode==='field'){const b=num(sc.fieldBonus)?sc.fieldBonus:3;return `The winner of each outing gets one point for every player in the field, plus ${b} bonus. Everyone else counts down from there: in a field of 12 the winner gets ${12+b}, 2nd gets 11, 3rd gets 10, and last gets 1. Everyone who plays gets at least a point. Every outing counts.`}
   if(sc.mode==='best')return `Your best ${sc.best} Stableford scores added together.`;
   if(sc.mode==='position'){const P=Array.isArray(sc.posPts)&&sc.posPts.length?sc.posPts:DEFAULT.scoring.posPts;return `Points by finishing position at each outing: ${P.slice(0,5).join(', ')}${P.length>5?'…':''}; everyone else who plays gets ${num(sc.restPts)?sc.restPts:1}.`}
   const b=[...sc.bands].sort((a,c)=>c.min-a.min);return `The winner of each outing gets ${sc.firstPts}. Everyone else: ${b.map(x=>`${x.min}+ points scores ${x.pts}`).join(', ')}. Every outing counts.`}
@@ -837,7 +837,7 @@ setup(){const s=S.scoring,c=S.cuts;
   <section class="card"><h2>${esc(gotyName())}</h2><p class="note">A second season competition with its own points, worked out from the same scores. Members see it as its own tab.</p>
   ${(()=>{const g=S.goty.scoring,bs=[...g.bands].sort((a,c)=>c.min-a.min);return `<div class="row"><label>Show it<select id="gy_on"><option value="off">Off</option><option value="on" ${S.goty.on?'selected':''}>On</option></select></label><label style="flex:2 1 220px">Name<input id="gy_n" value="${esc(S.goty.name)}" placeholder="Golfer of the Year"></label></div>
   <div class="row"><label style="flex:2 1 240px">Points system<select id="gy_m"><option value="field" ${g.mode==='field'?'selected':''}>By size of the field (winner gets a bonus)</option><option value="points" ${g.mode==='points'?'selected':''}>Winner bonus + score bands</option><option value="position" ${g.mode==='position'?'selected':''}>Points by finishing position</option><option value="best" ${g.mode==='best'?'selected':''}>Best Stableford scores count</option></select></label></div>
-  <div data-gyf="field"${g.mode==='field'?'':' hidden'}><div class="row"><label>Winner's bonus<input class="n" id="gy_fb" inputmode="numeric" value="${esc(num(g.fieldBonus)?g.fieldBonus:5)}"></label></div><p class="note">Winner: one point per player in the field plus the bonus. Everyone else: players in the field less their finishing place.</p></div>
+  <div data-gyf="field"${g.mode==='field'?'':' hidden'}><div class="row"><label>Winner's bonus<input class="n" id="gy_fb" inputmode="numeric" value="${esc(num(g.fieldBonus)?g.fieldBonus:3)}"></label></div><p class="note">Winner: one point per player in the field plus the bonus. Everyone else counts down from the field size: 2nd of 12 gets 11, last gets 1.</p></div>
   <div data-gyf="points"${g.mode==='points'?'':' hidden'}><div class="row"><label>Winner gets<input class="n" id="gy_fp" inputmode="numeric" value="${esc(g.firstPts)}"></label></div>
     <p class="note" style="margin:0 0 6px">Everyone else, by their Stableford score:</p>${bs.map((b,k)=>`<div class="row"><label>Scores of<input class="n" data-gbm="${k}" inputmode="numeric" value="${esc(b.min)}"></label><label>and over get<input class="n" data-gbp="${k}" inputmode="numeric" value="${esc(b.pts)}"></label></div>`).join('')}</div>
   <div data-gyf="position"${g.mode==='position'?'':' hidden'}><div class="row"><label style="flex:3 1 260px">Points for 1st, 2nd, 3rd…<input id="gy_pp" value="${esc((g.posPts||[]).join(', '))}" inputmode="numeric"></label><label>Everyone else<input class="n" id="gy_rp" inputmode="numeric" value="${esc(g.restPts)}"></label></div></div>
@@ -1193,7 +1193,7 @@ $('#view').addEventListener('click',async e=>{const t=e.target.closest('button')
   if(t.dataset.mpclr){const k=t.dataset.mpclr,n=copy();delete n.mp.results[k];mpDownstream(k,mpRounds().length).forEach(x=>delete n.mp.results[x]);
     const y=scrollY;if(await save(n,'Result cleared'))scrollTo(0,y);return}
   if(t.id==='saveGoty'){const g=q=>$(q).value,i=(q,d)=>{const v=parseInt(g(q));return isNaN(v)||v<0?d:v};const n=copy(),old=S.goty.scoring,bs=[...old.bands].sort((a,c)=>c.min-a.min);
-    n.goty={on:g('#gy_on')==='on',name:g('#gy_n').trim().slice(0,40)||'Golfer of the Year',scoring:{mode:g('#gy_m'),fieldBonus:i('#gy_fb',5),firstPts:i('#gy_fp',25),restPts:i('#gy_rp',1),best:Math.max(1,i('#gy_b',5)),
+    n.goty={on:g('#gy_on')==='on',name:g('#gy_n').trim().slice(0,40)||'Golfer of the Year',scoring:{mode:g('#gy_m'),fieldBonus:i('#gy_fb',3),firstPts:i('#gy_fp',25),restPts:i('#gy_rp',1),best:Math.max(1,i('#gy_b',5)),
       posPts:(g('#gy_pp').match(/\d+/g)||[]).map(Number).slice(0,60),bands:bs.map((b,k)=>({min:i(`[data-gbm="${k}"]`,b.min),pts:i(`[data-gbp="${k}"]`,b.pts)}))}};
     if(!n.goty.scoring.posPts.length)n.goty.scoring.posPts=[...DEFAULT.goty.scoring.posPts];
     t.disabled=true;if(!(await save(n,n.goty.name+' saved')))t.disabled=false;return}
