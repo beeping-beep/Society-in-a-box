@@ -315,6 +315,30 @@ tr.p2 .pos i,tr.p3 .pos i{border-color:var(--line)}
 .chip.lib{background:var(--soft);color:var(--mute);border:1px solid var(--line)}
 .tourbar{position:sticky;top:0;z-index:6;background:var(--flag);color:#221a00;font-size:14px;font-weight:600;padding:8px max(4vw,16px);display:flex;gap:10px;justify-content:space-between;align-items:center;flex-wrap:wrap}
 .tourbar button{background:#221a00;color:var(--flag);border:0;border-radius:8px;min-height:36px;padding:0 12px;font:600 14px Inter,sans-serif;cursor:pointer}
+/* view card sheet */
+.svh{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:14px}
+.svh small{color:var(--mute);font-size:13px;display:block}
+.svk{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--line);border-radius:14px;overflow:hidden;margin-bottom:16px}
+.svk div{padding:10px 12px;border-right:1px solid var(--line)}.svk div:last-child{border-right:0}
+.svk b{display:block;font:700 30px/1 var(--cond)}.svk small{color:var(--mute);font-size:13px}
+.svk .ok b{color:var(--good)}.svk .bad b{color:var(--red)}
+.svt{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums}
+.svt th{font-size:12px;font-weight:500;color:var(--mute);text-align:center;padding:6px 4px;border-bottom:1px solid var(--line)}
+.svt th:first-child,.svt td:first-child{text-align:left;padding-left:4px}
+.svt td{text-align:center;padding:0 4px;height:44px;border-bottom:1px solid var(--line)}
+.svt .hn{font:700 20px/1 var(--cond)}
+.svt .si{color:var(--mute);font-size:13px}.svt .si i{display:inline-block;width:5px;height:5px;border-radius:50%;background:var(--club-ui);margin-left:2px;vertical-align:2px}
+.svt .pt{font:700 22px/1 var(--cond)}.svt .pt.z{color:var(--mute);font-weight:500}
+.gsc{display:inline-grid;place-items:center;width:32px;height:32px;font:700 19px/1 var(--cond)}
+.gsc.eagle{border-radius:50%;box-shadow:0 0 0 1.5px var(--good),0 0 0 4px var(--bg),0 0 0 5.5px var(--good)}
+.gsc.birdie{border-radius:50%;box-shadow:0 0 0 1.5px var(--good)}
+.gsc.bogey{border-radius:4px;box-shadow:0 0 0 1.5px var(--mute)}
+.gsc.dbl{border-radius:4px;box-shadow:0 0 0 1.5px var(--mute),0 0 0 4px var(--bg),0 0 0 5.5px var(--mute)}
+.gsc.pu{color:var(--mute);font-weight:600}
+.svt tr.svsub td{background:var(--soft);font-weight:600;height:40px}.svt tr.svsub td:first-child{font-size:14px}
+.svt tr.tot td{font-weight:700;height:48px;border-bottom:0}.svt tr.tot .pt{font-size:26px}
+.svt tr.flag td{background:color-mix(in srgb,var(--red) 8%,transparent)}
+.svkey{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin:12px 0 4px;align-items:center}.svkey span{display:inline-flex;align-items:center;gap:6px}.svkey .gsc{width:22px;height:22px;font-size:13px}
 /* 2s club */
 .pot{background:var(--club);color:var(--on-club);border-radius:14px;padding:16px 20px;margin-bottom:18px;display:grid;grid-template-columns:auto minmax(0,1fr);gap:2px 18px;align-items:center}
 .pot b{font:700 52px/1 var(--cond);color:var(--flag);grid-row:span 2}.pot small{opacity:.8;font-size:13px}.pot span{font-weight:600}
@@ -891,14 +915,25 @@ function useSub(o,sc){const c=courseFor(o),{T,hc}=subCheck(o,sc);if(!T||!T.ok)re
   draft.cards[id]={par:[...c.par],si:[...c.si],gross:[...sc.gross]};
   if(S.twos.on&&draft.tw){const twos=sc.gross.filter(g=>g===2).length;if(twos)draft.tw.hits[id]=twos}
   usedSubs.add(o.id+'/'+id);draft.dirty=true;draft.ok=false;persist();return true}
-function subView(o,sc){const c=courseFor(o),p=S.players.find(x=>x.id===sc.player),{T,hc}=subCheck(o,sc);
-  const line=(lab,a,cls)=>[0,9].map(st=>`<span class="h">${lab}</span>${a.slice(st,st+9).map(v=>`<span class="${cls?cls(v):''}">${v===null||v===undefined?'·':v==='NR'?'P':v}</span>`).join('')}`);
-  const holesRow=st=>`<span class="h">Hole</span>${Array.from({length:9},(_,k)=>`<span class="t">${st+k+1}</span>`).join('')}`;
-  const pl=line('Par',c.par),sl=line('SI',c.si),gl=line('Score',sc.gross),ptl=T?line('Pts',T.pts):['',''];
+function subView(o,sc){const c=courseFor(o),p=S.players.find(x=>x.id===sc.player),{T,hc,w}=subCheck(o,sc);
+  const cls=(g,par,sh)=>{if(g==='NR')return 'pu';if(!num(g))return '';const n=g-(sh||0);return n<=par-2?'eagle':n===par-1?'birdie':n===par?'':n===par+1?'bogey':'dbl'};
+  const flagged=new Set();sc.gross.forEach((g,i)=>{if(num(g)&&g>c.par[i]+5)flagged.add(i)});
+  const row=i=>{const g=sc.gross[i],pt=T?T.pts[i]:null,sh=num(hc)?strokesOn(hc,c.si[i]):0;
+    return `<tr class="${flagged.has(i)?'flag':''}"><td class="hn">${i+1}</td><td>${c.par[i]}</td><td class="si">${c.si[i]}${sh>0?'<i></i>'.repeat(sh):''}</td><td><span class="gsc ${cls(g,c.par[i],sh)}">${g==='NR'?'P':num(g)?g:'·'}</span></td><td class="pt${pt===0?' z':''}">${pt===null?'–':pt}</td></tr>`};
+  const sub=(lab,a,b)=>{const g=sc.gross.slice(a,b),pars=c.par.slice(a,b),pts=T?T.pts.slice(a,b):[];
+    return `<tr class="svsub"><td>${lab}</td><td>${sum(pars)}</td><td></td><td>${sum(g.map(x=>num(x)?x:0))}${g.includes('NR')?'*':''}</td><td class="pt">${T?sum(pts):'–'}</td></tr>`};
+  const strokes=sum(sc.gross.map(x=>num(x)?x:0)),pick=sc.gross.filter(g=>g==='NR').length;
+  const match=num(sc.claimed)&&T&&T.ok?sc.claimed===T.total:null;
   $('#sheet').innerHTML=`<div class="sh-in" role="dialog" aria-modal="true" aria-label="${esc(p.name)}'s card"><button class="x" data-close="1" aria-label="Close">×</button>
-  <small>${esc(o.venue)} · playing off ${num(hc)?hc:'?'}</small><h2>${esc(p.name)}'s card</h2>
-  ${[0,1].map(k=>`<div class="cgrid">${holesRow(k*9)}${pl[k]}${sl[k]}${gl[k]}${ptl[k]}</div>`).join('')}
-  <p class="note">${T&&T.ok?`Out ${T.front} · In ${T.back} · <b>${T.total} points</b>`:''}${num(sc.claimed)?` · card says ${sc.claimed}`:''}</p></div>`;
+  <div class="svh"><div><small>${esc(o.venue)} · ${esc(fmt(o.date,{weekday:'short',day:'numeric',month:'short'}))}</small><h2 style="margin:2px 0 2px">${esc(p.name)}</h2><small>Playing off ${num(hc)?hc:'?'} · marked by ${esc(sc.marker?pname(sc.marker):'nobody')}</small></div></div>
+  <div class="svk"><div><b>${T&&T.ok?T.total:'–'}</b><small>points</small></div><div><b>${strokes||'–'}${pick?'<span style="font-size:16px">*</span>':''}</b><small>strokes${pick?` · ${pick} P`:''}</small></div>
+    <div class="${match===true?'ok':match===false?'bad':''}"><b>${num(sc.claimed)?sc.claimed:'–'}</b><small>${match===true?'card says ✓':match===false?'card says ✗':'card says'}</small></div></div>
+  ${w.length?`<div class="warn" style="margin-top:0"><ul style="margin:0">${w.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`:''}
+  <table class="svt"><thead><tr><th>Hole</th><th>Par</th><th>SI</th><th>Score</th><th>Pts</th></tr></thead><tbody>
+  ${[0,1,2,3,4,5,6,7,8].map(row).join('')}${sub('Out',0,9)}${[9,10,11,12,13,14,15,16,17].map(row).join('')}${sub('In',9,18)}
+  <tr class="tot"><td>Total</td><td>${sum(c.par)}</td><td></td><td>${strokes||'–'}</td><td class="pt">${T&&T.ok?T.total:'–'}</td></tr></tbody></table>
+  <div class="svkey"><span>Net score:</span><span><span class="gsc birdie">3</span>birdie</span><span><span class="gsc bogey">5</span>bogey</span><span><span class="gsc dbl">6</span>double+</span><span><i style="width:5px;height:5px;border-radius:50%;background:var(--club-ui);display:inline-block"></i>Shot received</span>${pick?'<span>P = picked up · * not counted in strokes</span>':''}</div>
+  ${T&&T.ok&&!usedSubs.has(o.id+'/'+sc.player)?`<div class="cardfoot"><button class="btn go" data-svuse="${esc(sc.player)}">Use this score</button></div>`:''}</div>`;
   $('#sheet').hidden=false;document.body.style.overflow='hidden'}
 function twosEntry(o){const t=draft.tw,e=+S.twos.entry||0;
   const ins=S.players.filter(p=>t.in.includes(p.id)),carry=(()=>{const r=twosSeason().res.find(x=>x.o.id===o.id);return r?r.carry:twosSeason().carry})();
@@ -1005,6 +1040,7 @@ $('#foot').addEventListener('click',e=>{const b=e.target.closest('button');if(!b
   if(b.id==='loginBtn'){loginSheet();return}
   if(b.id==='logoutBtn'){setPin('');canEdit=false;feeDraft=null;draft=null;wiz=null;load().then(render).catch(()=>render());toast('Logged out on this phone');return}});
 $('#sheet').addEventListener('click',async e=>{const b=e.target.closest('button');
+  if(b&&b.dataset.svuse){const id=b.dataset.svuse;closeSheet();const t=document.querySelector(`#view [data-subuse="${CSS.escape(id)}"]`);if(t)t.click();return}
   if(b&&b.dataset.libadd){const L=Array.isArray(LIB)?LIB.find(c=>c.id===b.dataset.libadd):null;if(!L)return;b.disabled=true;
     const n=copy();if(!n.courses.some(c=>c.lib===L.id))n.courses.push({id:'c'+uid(),lib:L.id,name:L.name,tees:L.tees||'',par:[...L.par],si:[...L.si]});n.courses.sort((a,c)=>a.name.localeCompare(c.name));
     if(await save(n,L.name+' card added'))libSheet();else b.disabled=false;return}
