@@ -113,8 +113,10 @@ export default async (req, context) => {
     }
     // Keep one archived copy (not listed anywhere) in case it was a mistake.
     await store.setJSON(`deleted/${slug}/${new Date().toISOString()}`, current);
-    const { blobs } = await store.list({ prefix: `hist/${slug}/` });
-    for (const b of blobs) await store.delete(b.key);
+    for (const prefix of [`hist/${slug}/`, `sub/${slug}/`]) {
+      const { blobs } = await store.list({ prefix });
+      for (const b of blobs) await store.delete(b.key);
+    }
     await store.delete(`auth/${slug}`);
     await store.delete(`soc/${slug}`);
     return json({ ok: true, slug });
