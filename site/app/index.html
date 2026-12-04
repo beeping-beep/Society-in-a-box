@@ -371,7 +371,7 @@ h3.gh{margin:16px 0 4px}
 /* matchplay */
 .mpgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px;margin-bottom:8px}
 .mpm{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--bg)}
-.mpm.bye{opacity:.75}
+.mpbyes{margin:4px 0 12px;padding:10px 14px;border:1px dashed var(--line);border-radius:12px;font-size:15px;line-height:1.5}.mpbyes b{font-weight:600}.mpbyes .mine{background:color-mix(in srgb,var(--flag) 35%,transparent);border-radius:4px;padding:0 3px}
 .mpp{display:flex;align-items:center;gap:6px;padding:2px 14px;min-height:48px}
 .mpp+.mpp{border-top:1px solid var(--line)}
 .mpp .who{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -567,7 +567,7 @@ function twosSeason(){const e=+S.twos.entry||0,res=[],won={};let carry=0;
     const fresh=t.in.length*e,pot=fresh+carry;
     if(!played(o)){res.push({o,t,pot,fresh,carry,pending:true});continue}
     const hits=Object.entries(t.hits).filter(([id,n])=>n>0&&t.in.includes(id)),total=hits.reduce((a,[,n])=>a+n,0);
-    if(total){const per=pot/total;for(const[id,n]of hits)won[id]=(won[id]||0)+n*per;res.push({o,t,pot,fresh,carry,per,hits});carry=0}
+    if(total){const potC=Math.round(pot*100),perC=Math.floor(potC/total),leftC=potC-perC*total,per=perC/100,left=leftC/100;for(const[id,n]of hits)won[id]=(won[id]||0)+n*perC/100;res.push({o,t,pot,fresh,carry,per,hits,left});carry=S.twos.rollover?left:0}
     else{res.push({o,t,pot,fresh,carry,roll:true});carry=S.twos.rollover?pot:0}}
   return {res,won,carry}}
 const SLUG=(location.pathname.match(/\/s\/([a-z0-9-]+)/)||[])[1]||'';
@@ -727,7 +727,7 @@ _outings(){if(!S.outings.length)return `<p class="empty">No outings scheduled ye
     if(isOpen&&r){const P=pts[o.id]||{};
       h+=`<div class="detail"><div class="pods"><div class="pod gold"><div class="k">${ICON.trophy}Winner</div><div class="n">${r.first?esc(pname(r.first))+' · '+r.e.find(x=>x.id===r.first).s:'Countback needed'}</div></div><div class="pod"><div class="k">Runner-up</div><div class="n">${r.second?esc(pname(r.second))+' · '+r.e.find(x=>x.id===r.second).s:'—'}</div></div>${o.ntp?`<div class="pod"><div class="k">Nearest the pin</div><div class="n">${esc(pname(o.ntp))}</div></div>`:''}${o.ld?`<div class="pod"><div class="k">Longest drive</div><div class="n">${esc(pname(o.ld))}</div></div>`:''}</div>
       ${(()=>{if(!S.twos.on)return '';const r=twosSeason().res.find(x=>x.o.id===o.id);if(!r||r.pending)return '';
-        return `<div class="twsum"><b>2s club:</b> ${r.roll?`no 2s, ${euro(r.pot)} ${S.twos.rollover?'rolls over':'not won'}`:`${r.hits.map(([id,n])=>esc(pname(id))+(n>1?' ×'+n:'')).join(', ')} share ${euro(r.pot)} (${euro(r.per)} a 2)`}</div>`})()}
+        return `<div class="twsum"><b>2s club:</b> ${r.roll?`no 2s, ${euro(r.pot)} ${S.twos.rollover?'rolls over':'not won'}`:`${r.hits.map(([id,n])=>esc(pname(id))+(n>1?' ×'+n:'')).join(', ')} share ${euro(r.pot)} (${euro(r.per)} a 2${r.left?`, ${Math.round(r.left*100)}c ${S.twos.rollover?'rolls over':'left over'}`:''})`}</div>`})()}
       <button class="btn wide" data-card="${esc(o.id)}">${ICON.share}Make results image for WhatsApp</button>
       <table><thead><tr><th>Player</th><th class="num">HC</th><th class="num">Score</th>${isPts()?'<th class="num">Pts</th>':''}</tr></thead><tbody>${r.e.map(x=>`<tr><td><button class="who" data-prof="${esc(x.id)}">${esc(x.name)}</button>${x.id===r.first?'<span class="chip w">W</span>':x.id===r.second?'<span class="chip ru">2nd</span>':''}</td><td class="num dim">${num(o.hcs[x.id])?o.hcs[x.id]:'–'}</td><td class="num">${x.s}</td>${isPts()?`<td class="num"><b>${P[x.id]}</b></td>`:''}</tr>`).join('')}</tbody></table>
       ${(()=>{const G=(o.guests||[]).filter(g=>num(g.s)).sort((a,b)=>b.s-a.s);return G.length?`<h3 class="gh">Guests</h3><table><tbody>${G.map(g=>`<tr><td>${esc(g.name)}<span class="chip ru">Guest</span></td><td class="num dim">${num(g.hc)?g.hc:'–'}</td><td class="num">${g.s}</td>${isPts()?'<td class="num dim">–</td>':''}</tr>`).join('')}</tbody></table><p class="note">Guests don't get points or count for the table.</p>`:''})()}</div>`}
@@ -785,10 +785,10 @@ twos(){const {res,won,carry}=twosSeason(),e=+S.twos.entry||0;
   const hist=[...res].reverse().map(r=>{const d=esc(fmt(r.o.date,{day:'numeric',month:'short'}))+' · '+esc(r.o.venue);
     if(r.pending)return `<div class="twh"><div><b>${d}</b><small>${r.t.in.length} in · not played yet</small></div><em>${euro(r.pot)}</em></div>`;
     if(r.roll)return `<div class="twh roll"><div><b>${d}</b><small>No 2s · ${S.twos.rollover?'rolled over':'no winner'}</small></div><em>${euro(r.pot)}</em></div>`;
-    return `<div class="twh"><div><b>${d}</b><small>${r.hits.map(([id,n])=>esc(pname(id))+(n>1?' ×'+n:'')).join(', ')} · ${euro(r.per)} a 2</small></div><em>${euro(r.pot)}</em></div>`}).join('');
+    return `<div class="twh"><div><b>${d}</b><small>${r.hits.map(([id,n])=>esc(pname(id))+(n>1?' ×'+n:'')).join(', ')} · ${euro(r.per)} a 2${r.left?` · ${Math.round(r.left*100)}c ${S.twos.rollover?'rolls over':'left over'}`:''}</small></div><em>${euro(r.pot)}</em></div>`}).join('');
   const tops=Object.entries(won).sort((a,b)=>b[1]-a[1]);
   return head+`<h2>Outing by outing</h2><div class="twhist">${hist}</div>`+(tops.length?`<h2>Season winnings</h2><table><tbody>${tops.map(([id,v])=>`<tr><td><button class="who" data-prof="${esc(id)}">${esc(pname(id))}</button></td><td class="num"><b>${euro(v)}</b></td></tr>`).join('')}</tbody></table>`:'')+
-  `<p class="note">Everyone in pays ${euro(e)} each outing. Anyone with a 2 on any hole shares the pot, one share per 2.${S.twos.rollover?' No 2s and the pot rolls over.':''}</p>`},
+  `<p class="note">Everyone in pays ${euro(e)} each outing. Anyone with a 2 on any hole shares the pot, one share per 2.${S.twos.rollover?' No 2s and the pot rolls over, and any odd cents that don’t split evenly roll over too.':' Any odd cents that don’t split evenly are left over.'}</p>`},
 eclectic(){const rows=eclRows(),me=getMe();
   const how=`<h2>How it works</h2><p class="note">Your best Stableford score on each hole, from every hole-by-hole card this season, added up. Only outings with hole-by-hole cards count.</p>`;
   if(!rows.length)return `<div class="empty">${ICON.flag}<p><b>${esc(eclName())}</b></p><p>No hole-by-hole cards yet. It fills in as cards are approved.</p></div>`+how;
@@ -808,7 +808,8 @@ matchplay(){const R=mpRounds(),me=getMe();
   return `${champ?`<div class="plate"><b>${ICON.trophy}</b><small>${esc(mpName())} · champion</small><span>${nm(champ)}</span><em>Beat ${nm(fin.a===champ?fin.b:fin.a)}${fin.res?' '+esc(fin.res):''} in the final</em></div>`
     :`<div class="plate"><b>${S.mp.draw.filter(Boolean).length}</b><small>${esc(mpName())}</small><span>${live?esc(live.name):'Knockout'}</span><em>${live?`${live.ms.filter(m=>!m.w).length} match${live.ms.filter(m=>!m.w).length>1?'es':''} still to play`:''}${live&&S.mp.deadlines[R.indexOf(live)]?` · play by ${esc(fmt(S.mp.deadlines[R.indexOf(live)],{day:'numeric',month:'short'}))}`:''}</em></div>`}
   ${mine?`<div class="tip">${ICON.flag}<span>Your next match: ${opp?`<b>${nm(opp)}</b>`:'opponent to be decided'}${opp&&mpShots(me,opp)?` · ${mpShots(me,opp).who===me?'you get':'you give'} ${mpShots(me,opp).n} shot${mpShots(me,opp).n>1?'s':''}`:''}</span></div>`:''}
-  ${R.map((x,r)=>`<h2>${esc(x.name)}${dl(r)}</h2><div class="mpgrid">${x.ms.map(m=>`<div class="mpm${m.bye?' bye':''}">${side(m,m.a)}${side(m,m.b)}${ctl(m)}</div>`).join('')}</div>`).join('')}
+  ${R.map((x,r)=>{const byes=x.ms.filter(m=>m.bye&&m.w),real=x.ms.filter(m=>!m.bye);
+    return `<h2>${esc(x.name)}${dl(r)}</h2>${real.length?`<div class="mpgrid">${real.map(m=>`<div class="mpm">${side(m,m.a)}${side(m,m.b)}${ctl(m)}</div>`).join('')}</div>`:''}${byes.length?`<p class="mpbyes"><b>Bye${byes.length>1?'s':''} to ${esc(R[r+1]?.name||'the next round')}:</b> ${byes.map(m=>`<span class="${m.w===me?'mine':''}">${nm(m.w)}</span>`).join(', ')}</p>`:''}`}).join('')}
   <p class="note">The higher handicap gets ${num(S.mp.allow)?S.mp.allow:100}% of the difference in shots, from current handicaps.</p>`},
 goty(){return withGoty(()=>{const {rows,done}=standings(),sc=S.scoring,me=getMe(),lab=sc.mode!=='best'?'Points':'Best '+sc.best;
   if(!rows.length)return `<div class="plate"><b>–</b><small>${esc(gotyName())}</small><span>No results yet</span><em>The race starts after the first outing.</em></div><p class="note">${esc(scoringText(sc))}</p>`;
