@@ -136,6 +136,22 @@ label.btn{display:inline-flex;align-items:center;color:var(--ink);flex:none}
 .scan>.btn{margin:8px 0 10px;width:100%}
 .dist{display:grid;gap:6px;margin:6px 0 12px}.drow{display:grid;grid-template-columns:72px minmax(0,1fr) 34px;gap:8px;align-items:center;font-size:14px}.drow b{text-align:right}
 .dbar{height:12px;background:var(--soft);border-radius:6px;overflow:hidden}.dbar i{display:block;height:100%}.dbar .b{background:#1f8a4c}.dbar .p{background:var(--club2)}.dbar .o{background:#d79a2b}.dbar .d{background:var(--red)}
+#badge{flex:none}
+tr.me td{background:light-dark(#fff8d6,#2b2710)}tr.me td:first-child{box-shadow:inset 4px 0 0 var(--flag)}
+.mecard{display:flex;gap:14px;align-items:center;border:2px solid var(--flag);border-radius:14px;padding:12px 14px;margin-bottom:16px;flex-wrap:wrap}
+.mecard .mepos{text-align:center;width:52px;flex:none}.mecard .mepos b{font:700 38px/1 "Barlow Condensed",sans-serif;display:block}.mecard .mepos small{color:var(--mute);font-size:13px}
+.mecard>div:nth-child(2){flex:1 1 180px}.mecard small{color:var(--mute);font-size:13px;display:block}.mecard b.big{font-size:18px;display:block}.mecard span{color:var(--mute);font-size:14px;display:block}
+.tip{background:var(--soft);border-radius:12px;padding:10px 14px;font-size:14px;color:var(--mute);margin-bottom:16px}
+.sharebar{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0 4px}
+.wiz{max-width:620px}.wsteps{display:flex;gap:6px;margin-bottom:18px}.wsteps i{flex:1;height:6px;border-radius:3px;background:var(--line)}.wsteps i.on{background:var(--club)}
+.wiz .lead{font-size:17px;margin:0 0 14px}
+.wprev{background:var(--soft);border-radius:12px;padding:10px 14px;margin:10px 0;font-size:14px}.wprev ul{margin:4px 0;padding-left:18px}.wprev .bad{color:var(--red)}
+.wnav{display:flex;gap:10px;justify-content:space-between;margin-top:18px;flex-wrap:wrap}.wnav .btn.go{flex:1 1 200px}
+.fee{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:8px 2px;border-bottom:1px solid var(--line)}
+.fee button{min-width:96px}.fee button[aria-pressed=true]{background:#1f8a4c;color:#fff;border-color:#1f8a4c}
+.feesum{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:12px 0 16px}.feesum div{border:1px solid var(--line);border-radius:12px;padding:8px 10px}.feesum b{font:700 28px/1 "Barlow Condensed",sans-serif;display:block}.feesum small{color:var(--mute);font-size:13px}
+.foot{padding:0 max(4vw,16px) 36px;font-size:14px;color:var(--mute)}.foot a{color:inherit}.foot p{margin:4px 0}
+.sharetext{font:14px/1.45 ui-monospace,Menlo,monospace;min-height:200px}
 @media(prefers-reduced-motion:reduce){.toast{transition:none}}
 @media(max-width:600px){th,td{padding:9px 5px}.hide-s{display:none}header{padding-top:14px}h1{font-size:32px}.sub{margin-bottom:10px}.leader{padding:8px 12px;margin-bottom:10px}.leader .pts{font-size:34px}.leader b{font-size:16px}#badge img{width:48px;height:48px}.eyebrow{display:none}}
 </style>
@@ -151,6 +167,7 @@ label.btn{display:inline-flex;align-items:center;color:var(--ink);flex:none}
   <nav role="tablist" id="tabs"></nav>
 </div></header>
 <main><div class="wrap" id="view"><p class="empty">Loading the board…</p></div></main>
+<footer class="foot"><div class="wrap" id="foot"></div></footer>
 <div id="sheet" hidden></div>
 <div class="toast" id="toast" role="status"></div>
 </div>
@@ -160,11 +177,11 @@ const $=s=>document.querySelector(s);
 const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,8);
 const COLOURS={green:'#0f3d2e',navy:'#14284b',burgundy:'#5a1a2b',charcoal:'#24282c',royal:'#1d3f8f',teal:'#0e4a4f'};
-const DEFAULT={name:'',season:'',colour:'green',hex:'',badge:'',scoring:{mode:'position',posPts:[20,15,12,10,9,8,7,6,5,4,3,2,1],restPts:1,firstPts:25,bands:[{min:35,pts:17},{min:30,pts:14},{min:25,pts:10},{min:10,pts:5}],best:5},cuts:{on:false,win:2,second:1,span:3},players:[],outings:[]};
-let S=null,canEdit=false,art=null,dl=null,ask=null,askImg=null,scanning=false,tab='table',openOut=null,enterOut=null,draft=null,saving=false,profile=null,drawOut=null,drawSel=null,drawPrev=null,restored=false;
+const DEFAULT={name:'',season:'',colour:'green',hex:'',badge:'',scoring:{mode:'position',posPts:[20,15,12,10,9,8,7,6,5,4,3,2,1],restPts:1,firstPts:25,bands:[{min:35,pts:17},{min:30,pts:14},{min:25,pts:10},{min:10,pts:5}],best:5},cuts:{on:false,win:2,second:1,span:3},players:[],outings:[],fees:{amount:null,paid:{}},link:''};
+let wiz=null,feeDraft=null,S=null,canEdit=false,art=null,dl=null,ask=null,askImg=null,scanning=false,tab='table',openOut=null,enterOut=null,draft=null,saving=false,profile=null,drawOut=null,drawSel=null,drawPrev=null,restored=false;
 
 const toast=m=>{const t=$('#toast');t.textContent=m;t.classList.add('on');clearTimeout(t._h);t._h=setTimeout(()=>t.classList.remove('on'),2600)};
-function clean(d){const s={...DEFAULT,...(d||{})};s.scoring={...DEFAULT.scoring,...(s.scoring||{})};s.cuts={...DEFAULT.cuts,...(s.cuts||{})};
+function clean(d){const s={...DEFAULT,...(d||{})};s.fees={amount:null,paid:{},...(s.fees||{})};s.fees.paid={...(s.fees.paid||{})};s.scoring={...DEFAULT.scoring,...(s.scoring||{})};s.cuts={...DEFAULT.cuts,...(s.cuts||{})};
   s.players=Array.isArray(s.players)?s.players.filter(p=>p&&p.id):[];s.outings=Array.isArray(s.outings)?s.outings.filter(o=>o&&o.id):[];
   s.outings.forEach(o=>{o.scores=o.scores||{};o.hcs=o.hcs||{}});s.outings.sort((a,b)=>String(a.date).localeCompare(String(b.date)));return s}
 const num=v=>typeof v==='number'&&!isNaN(v);
@@ -217,6 +234,45 @@ function cuts(){const out={};if(!S.cuts.on)return out;
     for(const[id,amt,lab]of[[r.first,S.cuts.win,'Won'],[r.second,S.cuts.second,'2nd']])if(id&&amt){out[id]=out[id]||{amt:0,from:[]};out[id].amt-=amt;out[id].from.push(lab+' at '+S.outings[i].venue)}}
   return out}
 const nextOuting=()=>S.outings.find(o=>!played(o));
+const FEEDBACK='kevinreid19800@gmail.com';
+const needsSetup=()=>!S.players.length&&!S.outings.length;
+const MEKEY=()=>'sib-me:'+(S.name||'soc');
+const getMe=()=>{try{const v=localStorage.getItem(MEKEY());return S.players.some(p=>p.id===v)?v:null}catch(_){return null}};
+const setMe=id=>{try{id?localStorage.setItem(MEKEY(),id):localStorage.removeItem(MEKEY())}catch(_){}};
+function parseDate(t){t=String(t||'').trim();let m=t.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/);if(m)return okDate(+m[1],+m[2],+m[3]);
+  m=t.match(/^(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{2}|\d{4})$/);if(m)return okDate(m[3].length===2?2000+ +m[3]:+m[3],+m[2],+m[1]);return null}
+function okDate(y,mo,d){const x=new Date(Date.UTC(y,mo-1,d));return x.getUTCFullYear()===y&&x.getUTCMonth()===mo-1&&x.getUTCDate()===d?`${y}-${String(mo).padStart(2,'0')}-${String(d).padStart(2,'0')}`:null}
+function parsePlayer(line){const t=line.trim();if(!t)return null;const m=t.match(/^(.*?)[,\s]+(\+?-?\d{1,2}(?:\.\d)?)$/);
+  if(!m)return {name:t.replace(/,+$/,'').trim(),hc:null};let h=m[2];const v=h.startsWith('+')?-parseFloat(h.slice(1)):parseFloat(h);return {name:m[1].replace(/,+$/,'').trim(),hc:isNaN(v)?null:v}}
+function parseOuting(line){const p=line.split(',').map(x=>x.trim()).filter(Boolean);if(!p.length)return null;const d=parseDate(p[0]);if(!d)return {bad:line.trim()};
+  const rest=p.slice(1);const tee=/^\d{1,2}[:.]\d{2}$/.test(rest.at(-1)||'')?rest.pop().replace('.',':').padStart(5,'0'):'';return {date:d,venue:rest.join(', ')||'Venue TBC',tee}}
+function tableText(){const {rows,done}=standings();const last=done.at(-1);
+  const top=rows.slice(0,10).map(r=>`${r.pos}. ${r.p.name} ${r.tot}`).join('\n');
+  return `${S.name||'Golf Society'}${S.season?' '+S.season:''}\n${last?'Table after '+last.venue+' ('+done.length+' of '+S.outings.length+')':'League table'}\n\n${top}${rows.length>10?'\n…and '+(rows.length-10)+' more':''}${S.link?'\n\nFull table: '+S.link:''}`}
+function shareSheet(title,text){$('#sheet').innerHTML=`<div class="sh-in" role="dialog" aria-modal="true" aria-label="${esc(title)}"><button class="x" data-close="1" aria-label="Close">×</button><h2>${esc(title)}</h2><p class="note">Paste this into the group chat.</p><textarea class="sharetext" id="shtxt" readonly>${esc(text)}</textarea><div class="row" style="margin-top:10px">${navigator.share?'<button class="btn go" id="shNative">Share…</button>':''}<button class="btn${navigator.share?'':' go'}" id="shCopy">Copy</button></div></div>`;
+  $('#sheet').hidden=false;document.body.style.overflow='hidden';
+  $('#shCopy').onclick=async()=>{try{await navigator.clipboard.writeText(text);toast('Copied — paste it into WhatsApp')}catch(_){const a=$('#shtxt');a.focus();a.select();toast('Press and hold to copy')}};
+  const n=$('#shNative');if(n)n.onclick=async()=>{try{await navigator.share({title,text})}catch(_){}}}
+function meCard(rows){const me=getMe();if(!me)return rows.length&&!canEdit?'<div class="tip">Tip: tap your name in the table, then <b>This is me</b>, to keep an eye on yourself.</div>':'';
+  const p=S.players.find(x=>x.id===me),r=rows.find(x=>x.p.id===me);
+  if(!r)return `<div class="mecard"><div><small>You · ${esc(p.name)}</small><b class="big">No rounds yet this season</b></div><button class="btn" data-prof="${esc(me)}">My season</button></div>`;
+  const above=rows.filter(x=>x.tot>r.tot).at(-1),below=rows.find(x=>x.tot<r.tot);
+  const line=r.pos===1?(below?`${r.tot-below.tot} clear of ${first(below.p.name)}`:'Top of the table'):`${above.tot-r.tot} behind ${first(above.p.name)}${above.pos>1?' in '+above.pos+(['st','nd','rd'][above.pos-1]||'th'):''}${rows[0].tot-r.tot!==above.tot-r.tot?' · '+(rows[0].tot-r.tot)+' off the lead':''}`;
+  const lab=isPts()?'pts':'(best '+S.scoring.best+')';
+  return `<div class="mecard"><div class="mepos"><b>${r.pos}</b><small>of ${rows.length}</small></div><div><small>You · ${esc(p.name)}</small><b class="big">${r.tot} ${lab} ${typeof r.move==='number'&&r.move?`<span class="mv ${r.move>0?'up':'dn'}" style="display:inline;width:auto">${r.move>0?'▲':'▼'}${Math.abs(r.move)}</span>`:''}</b><span>${esc(line)}</span></div><button class="btn" data-prof="${esc(me)}">My season</button></div>`}
+function foot(){$('#foot').innerHTML=`<p>On your phone? Add this page to your home screen: on iPhone tap Share then <b>Add to Home Screen</b>; on Android tap ⋮ then <b>Add to Home screen</b>.</p>
+  <p>Society in a Box · <a href="mailto:${FEEDBACK}?subject=${encodeURIComponent('Suggestion for Society in a Box ('+(S.name||'my society')+')')}">Suggest a feature</a></p>`}
+function homeIcon(){try{const c=clubHex(),cv=document.createElement('canvas');cv.width=cv.height=180;const g=cv.getContext('2d');g.fillStyle=c;g.fillRect(0,0,180,180);
+  const ini=(S.name||'Golf Society').replace(/^the\s+/i,'').split(/\s+/).filter(w=>/^[a-z0-9]/i.test(w)).slice(0,3).map(w=>w[0].toUpperCase()).join('')||'GS';
+  g.fillStyle='#f5c518';g.fillRect(0,150,180,30);g.fillStyle='#fff';g.textAlign='center';g.textBaseline='middle';g.font=`700 ${ini.length>2?62:78}px "Barlow Condensed","Arial Narrow",sans-serif`;g.fillText(ini,90,78);
+  const url=cv.toDataURL('image/png'),H=document.head;
+  const set=(sel,mk)=>{let el=H.querySelector(sel);if(!el){el=mk();H.appendChild(el)}return el};
+  set('link[rel=apple-touch-icon]',()=>Object.assign(document.createElement('link'),{rel:'apple-touch-icon'})).href=url;
+  set('link[rel=icon]',()=>Object.assign(document.createElement('link'),{rel:'icon'})).href=url;
+  set('meta[name=theme-color]',()=>Object.assign(document.createElement('meta'),{name:'theme-color'})).content=c;
+  set('meta[name=apple-mobile-web-app-title]',()=>Object.assign(document.createElement('meta'),{name:'apple-mobile-web-app-title'})).content=(S.name||'Society').slice(0,30);
+  const man={name:S.name||'Golf Society',short_name:(S.name||'Society').slice(0,12),start_url:location.href,display:'standalone',background_color:c,theme_color:c,icons:[{src:url,sizes:'180x180',type:'image/png'}]};
+  set('link[rel=manifest]',()=>Object.assign(document.createElement('link'),{rel:'manifest'})).href='data:application/manifest+json,'+encodeURIComponent(JSON.stringify(man))}catch(_){}}
 const left=()=>S.outings.filter(o=>!played(o)).length;
 function need(r,rows){const L=left(),lead=rows[0];if(!lead)return '';
   if(r.pos===1){const nx=rows.find(x=>x.pos>1);const gap=nx?r.tot-nx.tot:0;
@@ -271,9 +327,10 @@ function head(){
   const L=$('#leader');if(rows[0]&&rows[0].tot>0){const co=rows.filter(r=>r.pos===1).map(r=>r.p.name);L.hidden=false;
     L.innerHTML=`<div class="pts">${rows[0].tot}</div><div><small>${co.length>1?'Joint leaders':'Leading the society'}</small><b>${esc(co.join(' & '))}</b></div>`}else L.hidden=true;
   const t=[['table','Table'],['outings','Outings'],['records','Records']];if(S.cuts.on)t.push(['cuts','Cuts']);t.push(['rules','Rules']);
-  if(canEdit)t.push(['enter','Enter results'],['draw','Draw'],['setup','Setup']);
+  if(canEdit&&needsSetup())t.unshift(['start','Get started']);
+  if(canEdit)t.push(['enter','Enter results'],['draw','Draw'],['fees','Fees'],['setup','Setup']);
   if(!t.some(x=>x[0]===tab))tab='table';
-  $('#tabs').innerHTML=t.map(([k,l])=>`<button role="tab" data-t="${k}" class="${['enter','draw','setup'].includes(k)?'org':''}" aria-selected="${tab===k}">${l}</button>`).join('');
+  $('#tabs').innerHTML=t.map(([k,l])=>`<button role="tab" data-t="${k}" class="${['start','enter','draw','fees','setup'].includes(k)?'org':''}" aria-selected="${tab===k}">${l}</button>`).join('');
   requestAnimationFrame(pin);
 }
 function pin(){const h=$('header'),n=$('#tabs');if(h&&n)document.documentElement.style.setProperty('--stick',-(h.offsetHeight-n.offsetHeight)+'px')}
@@ -291,9 +348,10 @@ function race(rows){const L=left();if(!L||rows.length<2)return '';
 const V={
 table(){const {rows,done}=standings(),cu=cuts();
   if(!rows.length)return nextCard()+`<p class="empty">No results yet. ${canEdit?'Add members and outings in Setup, then enter the first results.':'The table appears after the first outing.'}</p>`;
-  const lab=isPts()?'Points':'Best '+S.scoring.best;
-  return nextCard()+(rows.length>15?`<input type="search" id="tq" class="find" placeholder="Find a player" aria-label="Find a player">`:'')+`<div class="scroll"><table class="board"><thead><tr><th>Pos</th><th>Player</th><th class="num">Played</th><th class="num hide-s">Wins</th><th class="num">${lab}</th></tr></thead><tbody>${
-  rows.map(r=>`<tr class="${r.pos===1?'p1':''}" data-n="${esc(r.p.name.toLowerCase())}"><td class="pos"><i>${r.pos}</i>${done.length>1?mv(r.move):''}</td><td><button class="who" data-prof="${esc(r.p.id)}">${esc(r.p.name)}</button>${cu[r.p.id]?`<span class="chip cut">${cu[r.p.id].amt}</span>`:''}</td><td class="num dim">${r.pl}</td><td class="num hide-s dim">${r.w||''}</td><td class="num tot">${r.tot}</td></tr>`).join('')}</tbody></table></div>
+  const lab=isPts()?'Points':'Best '+S.scoring.best,me=getMe();
+  return nextCard()+meCard(rows)+(rows.length>15?`<input type="search" id="tq" class="find" placeholder="Find a player" aria-label="Find a player">`:'')+`<div class="scroll"><table class="board"><thead><tr><th>Pos</th><th>Player</th><th class="num">Played</th><th class="num hide-s">Wins</th><th class="num">${lab}</th></tr></thead><tbody>${
+  rows.map(r=>`<tr class="${r.pos===1?'p1':''}${r.p.id===me?' me':''}" data-n="${esc(r.p.name.toLowerCase())}"><td class="pos"><i>${r.pos}</i>${done.length>1?mv(r.move):''}</td><td><button class="who" data-prof="${esc(r.p.id)}">${esc(r.p.name)}</button>${cu[r.p.id]?`<span class="chip cut">${cu[r.p.id].amt}</span>`:''}</td><td class="num dim">${r.pl}</td><td class="num hide-s dim">${r.w||''}</td><td class="num tot">${r.tot}</td></tr>`).join('')}</tbody></table></div>
+  <div class="sharebar"><button class="btn go" id="shareTable">Share the table</button></div>
   ${race(rows)}
   <p class="note">Tap a name for their season. ${done.length>1?'Arrows show movement since the last outing. ':''}${S.cuts.on?'Red tags are handicap cuts for the next outing.':''}</p>`},
 outings(){if(!S.outings.length)return `<p class="empty">No outings scheduled yet.</p>`;
@@ -366,6 +424,30 @@ draw(){const up=S.outings.filter(o=>!played(o));if(!up.length)return '<p class="
   ${groups?`<h2>3. ${drawPrev?'Preview':'Saved draw'}</h2><div class="draw">${groups.map(g=>`<div class="dg"><b>${esc(g.t)}</b><span>${g.ids.map(id=>{const p=S.players.find(x=>x.id===id);return esc(p?.name||'—')+(num(p?.hc)?` <i>(${p.hc})</i>`:'')}).join(', ')}</span></div>`).join('')}</div>
   <div class="row">${drawPrev?'<button class="btn go" id="saveDraw">Save draw</button>':''}<button class="btn" id="copyDraw">Copy for WhatsApp</button>${o.draw&&!drawPrev?'<button class="btn bad" id="clearDraw">Clear draw</button>':''}</div>
   <p class="note">${drawPrev?'Not saved yet. Members see the draw on the table page once you save it.':'Members can see this draw on the table page.'}</p>`:''}`},
+start(){if(!wiz)wiz={step:1,name:S.name||'',season:S.season||'',colour:S.colour||'green',hex:S.hex||'',mem:'',out:''};
+  const bar=`<div class="wsteps" aria-hidden="true">${[1,2,3].map(i=>`<i class="${i<=wiz.step?'on':''}"></i>`).join('')}</div><p class="note">Step ${wiz.step} of 3</p>`;
+  if(wiz.step===1)return `<div class="wiz">${bar}<h2>Welcome! Let's set up your society.</h2><p class="lead">Three quick steps: your society, your members, your fixtures. You can change anything later in Setup.</p>
+    <div class="row"><label>Society name<input data-w="name" value="${esc(wiz.name)}" placeholder="e.g. The Fairway Fellas"></label><label style="flex:0 1 140px">Season<input data-w="season" value="${esc(wiz.season)}" placeholder="${new Date().getFullYear()+1}"></label></div>
+    <label>Colours</label><div class="swatches" style="margin:6px 0 10px">${Object.entries(COLOURS).map(([k,v])=>`<button data-wcol="${k}" aria-pressed="${!wiz.hex&&wiz.colour===k}" aria-label="${k}" style="background:${v}"></button>`).join('')}</div>
+    <div class="wnav"><span></span><button class="btn go" data-wnext="1">Next: members</button></div></div>`;
+  if(wiz.step===2){const seen=new Set(),ps=wiz.mem.split('\n').map(parsePlayer).filter(p=>p&&p.name&&!seen.has(p.name.toLowerCase())&&seen.add(p.name.toLowerCase()));
+    return `<div class="wiz">${bar}<h2>Who's in the society?</h2><p class="lead">One person per line, with their handicap after a comma. You can paste the list straight from WhatsApp or a spreadsheet.</p>
+    <label>Members<textarea data-w="mem" placeholder="Pat Murphy, 14&#10;Sean Kelly, 9&#10;Declan Byrne, 22">${esc(wiz.mem)}</textarea></label>
+    <div class="wprev" id="wprev">${ps.length?`<b>${ps.length} member${ps.length>1?'s':''}</b>${ps.filter(p=>p.hc===null).length?` · <span class="bad">${ps.filter(p=>p.hc===null).length} without a handicap (that's fine, add it later)</span>`:''}`:'Nobody added yet.'}</div>
+    <div class="wnav"><button class="btn" data-wback="1">Back</button><button class="btn go" data-wnext="2">Next: fixtures</button></div></div>`}
+  const os=wiz.out.split('\n').map(parseOuting).filter(Boolean),bad=os.filter(o=>o.bad),good=os.filter(o=>!o.bad);
+  return `<div class="wiz">${bar}<h2>When are you playing?</h2><p class="lead">One outing per line: date, course, and first tee time if you know it.</p>
+    <label>Outings<textarea data-w="out" placeholder="14/03/2027, Knightsbrook, 10:30&#10;11/04/2027, Tulfarris&#10;09/05/2027, Rathsallagh, 9:00">${esc(wiz.out)}</textarea></label>
+    <div class="wprev" id="wprev">${good.length?`<b>${good.length} outing${good.length>1?'s':''}</b><ul>${good.sort((a,b)=>a.date.localeCompare(b.date)).map(o=>`<li>${esc(fmt(o.date,{weekday:'short',day:'numeric',month:'short',year:'numeric'}))} · ${esc(o.venue)}${o.tee?' · '+esc(o.tee):''}</li>`).join('')}</ul>`:'No outings added yet. You can skip this and add them later.'}${bad.length?`<p class="bad">Can't read the date on: ${bad.map(b=>esc(b.bad)).join('; ')}. Use dates like 14/03/2027.</p>`:''}</div>
+    <div class="wnav"><button class="btn" data-wback="1">Back</button><button class="btn go" data-wdone="1">${good.length?'Finish and open my table':'Skip fixtures and finish'}</button></div></div>`},
+fees(){const f=S.fees;if(!feeDraft)feeDraft={amount:num(f.amount)?f.amount:'',paid:{...f.paid},dirty:false};
+  const amt=parseFloat(feeDraft.amount),paidN=S.players.filter(p=>feeDraft.paid[p.id]).length,owe=S.players.length-paidN;
+  return `<h2>Season fees</h2><p class="note">Only you see this tab. Tap each member as they pay.</p>
+  <div class="row"><label style="flex:0 1 200px">Season fee (€)<input id="fee_amt" inputmode="decimal" value="${esc(feeDraft.amount)}" placeholder="e.g. 40"></label></div>
+  ${S.players.length?`<div class="feesum"><div><b>${paidN}</b><small>paid</small></div><div><b>${owe}</b><small>still owe</small></div><div><b>${isNaN(amt)?'–':'€'+(paidN*amt).toLocaleString('en-IE')}</b><small>collected${isNaN(amt)?'':' of €'+(S.players.length*amt).toLocaleString('en-IE')}</small></div></div>
+  ${S.players.map(p=>`<div class="fee"><span>${esc(p.name)}${feeDraft.paid[p.id]?` <span class="dim" style="font-size:13px">· ${esc(fmt(feeDraft.paid[p.id],{day:'numeric',month:'short'}))}</span>`:''}</span><button class="btn" data-fee="${esc(p.id)}" aria-pressed="${!!feeDraft.paid[p.id]}">${feeDraft.paid[p.id]?'✓ Paid':'Owes'}</button></div>`).join('')}
+  <div class="row" style="margin-top:14px">${owe?'<button class="btn" id="feeRemind">Reminder for WhatsApp</button>':''}</div>
+  <div class="sticky"><button class="btn go" id="saveFees" ${feeDraft.dirty?'':'disabled'}>Save fees</button></div>`:'<p class="empty">Add members in Setup first.</p>'}`},
 setup(){const s=S.scoring,c=S.cuts;
   return undoBar()+`<h2>Society</h2><div class="row"><label>Society name<input id="su_n" value="${esc(S.name)}" placeholder="e.g. The Fairway Fellas"></label><label>Season<input id="su_s" value="${esc(S.season)}" placeholder="2027"></label></div>
   <label>Colours</label><div class="swatches" style="margin:6px 0 10px">${Object.entries(COLOURS).map(([k,v])=>`<button data-col="${k}" aria-pressed="${!S.hex&&S.colour===k}" aria-label="${k}" style="background:${v}"></button>`).join('')}<label class="own">Own colour<input type="color" id="su_hex" value="${clubHex()}"></label></div>
@@ -376,12 +458,13 @@ setup(){const s=S.scoring,c=S.cuts;
   ${s.bands.map((b,i)=>`<div class="row"><label>Score from<input class="n" data-bm="${i}" inputmode="numeric" value="${b.min}"></label><label>Points<input class="n" data-bp="${i}" inputmode="numeric" value="${b.pts}"></label></div>`).join('')}</div>
   <div data-fmt="best" ${s.mode==='best'?'':'hidden'}><div class="row"><label>Best X scores count<input class="n" id="su_b" inputmode="numeric" value="${s.best}"></label></div></div>
   <h2>Handicap cuts</h2><div class="row"><label>Cuts for winners<select id="su_c"><option value="off">Off</option><option value="on" ${c.on?'selected':''}>On</option></select></label><label>Winner −<input class="n" id="su_cw" inputmode="numeric" value="${c.win}"></label><label>Runner-up −<input class="n" id="su_cs" inputmode="numeric" value="${c.second}"></label><label>For outings<input class="n" id="su_cn" inputmode="numeric" value="${c.span}"></label></div>
+  <h2>Sharing</h2><div class="row"><label style="flex:3 1 260px">Link to this page (the one you post in the group)<input id="su_link" value="${esc(S.link||'')}" placeholder="Paste the share link here" inputmode="url"></label></div><p class="note">Added to the bottom of the table when anyone taps "Share the table".</p>
   <div class="row"><button class="btn go" id="saveSoc">Save society settings</button></div>
   <h2>Members</h2>${S.players.map(p=>`<div class="row"><label style="flex:3 1 180px">Name<input data-pn="${esc(p.id)}" value="${esc(p.name)}"></label><label style="flex:0 0 90px">HC<input class="n" data-ph="${esc(p.id)}" inputmode="decimal" value="${num(p.hc)?p.hc:''}"></label><button class="btn bad" data-delp="${esc(p.id)}">Remove</button></div>`).join('')}
   <label>Add members — one per line: Name, handicap<textarea id="su_add" placeholder="Pat Murphy, 14&#10;Sean Kelly, 9"></textarea></label>
   <div class="row" style="margin-top:10px"><button class="btn go" id="saveMem">Save members</button></div>
   <h2>Outings</h2>${S.outings.map(o=>`<div class="row"><label style="flex:0 1 160px">Date<input type="date" data-od="${esc(o.id)}" value="${esc(o.date)}"></label><label style="flex:2 1 160px">Venue<input data-ov="${esc(o.id)}" value="${esc(o.venue)}"></label><label style="flex:0 1 100px">First tee<input data-ot="${esc(o.id)}" value="${esc(o.tee||'')}" placeholder="10:30"></label><button class="btn bad" data-delo="${esc(o.id)}">Remove</button></div>`).join('')}
-  <label>Add outings — one per line: date, venue, first tee (optional)<textarea id="su_out" placeholder="2027-03-14, Knightsbrook, 10:30&#10;2027-04-11, Tulfarris"></textarea></label>
+  <label>Add outings — one per line: date, venue, first tee (optional)<textarea id="su_out" placeholder="14/03/2027, Knightsbrook, 10:30&#10;11/04/2027, Tulfarris"></textarea></label>
   <div class="row" style="margin-top:10px"><button class="btn go" id="saveOut">Save outings</button></div>
   <p class="note">Members only need the view link: share this page publicly and post the link in the group. They see everything except these organiser tabs.</p>`}
 };
@@ -463,6 +546,7 @@ function showProfile(id){profile=id;const p=S.players.find(x=>x.id===id);if(!p)r
   const hs=S.outings.map(o=>o.hcs[id]).filter(num);
   $('#sheet').innerHTML=`<div class="sh-in" role="dialog" aria-modal="true" aria-label="${esc(p.name)}"><button class="x" data-close="1" aria-label="Close">×</button>
   <small>${r?'Position '+r.pos+' of '+rows.length:'No rounds yet'}</small><h2>${esc(p.name)}</h2>
+  <button class="btn${getMe()===id?'':' go'}" data-me="${esc(id)}" style="margin:6px 0 4px">${getMe()===id?'✓ This is you · tap to undo':'This is me'}</button>
   ${r?`<p class="needline">${esc(need(r,rows))}</p>`:''}
   <div class="kpis"><div><b>${r?r.tot:0}</b><small>${isPts()?'points':'best '+S.scoring.best}</small></div><div><b>${mine.length}<i>/${done.length}</i></b><small>played</small></div><div><b>${r?.w||0}</b><small>wins</small></div><div><b>${avg}</b><small>average</small></div><div><b>${sc.length?Math.max(...sc):'–'}</b><small>best</small></div><div><b>${num(p.hc)?p.hc:'–'}</b><small>handicap</small></div></div>
   ${sc.length>1?`<h3>Form</h3><div class="sparkwrap">${spark(sc)}<div class="sparklab"><span>${esc(mine[0].o.venue)}</span><span>${esc(mine.at(-1).o.venue)}</span></div></div>`:''}
@@ -512,7 +596,7 @@ async function makeCard(oid){const o=S.outings.find(x=>x.id===oid),r=result(o);i
   $('#sheet').hidden=false;document.body.style.overflow='hidden';
   const b=$('#saveImg');if(b)b.onclick=async()=>{try{await dl.save({filename:`${S.name||'society'} ${o.venue} results`.replace(/[^\w]+/g,'-').replace(/^-|-$/g,'')+'.png',data:blob});toast('Image saved')}catch(e){toast(e?.code==='declined'?'Not saved':'Couldn’t save — press and hold the image instead')}}}
 
-function render(){if(!S)return;head();$('#view').innerHTML=V[tab]()}
+function render(){if(!S)return;head();$('#view').innerHTML=V[tab]();foot()}
 
 /* ---------- saving ---------- */
 const SHELL=$('#shell').innerHTML,CSS=$('#css').textContent,APP=$('#app').textContent;
@@ -531,11 +615,27 @@ const refreshEnter=()=>{const o=S.outings.find(q=>q.id===draft.id);$('#cb').inne
 
 $('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
   if(tab==='enter'&&draft?.dirty&&b.dataset.t!=='enter')toast('Results not saved yet — they’re kept in Enter results');
+  if(tab==='fees'&&feeDraft?.dirty&&b.dataset.t!=='fees')toast('Fees not saved yet');
   tab=b.dataset.t;render();const h=$('header');if(scrollY>h.offsetHeight-$('#tabs').offsetHeight)scrollTo(0,h.offsetHeight-$('#tabs').offsetHeight)});
-$('#sheet').addEventListener('click',e=>{if(e.target.id==='sheet'||e.target.closest('[data-close]'))closeSheet()});
+$('#sheet').addEventListener('click',e=>{const m=e.target.closest('[data-me]');if(m){const id=m.dataset.me;setMe(getMe()===id?null:id);toast(getMe()?'Got it — you\u2019re highlighted in the table':'Cleared');closeSheet();render();return}
+  if(e.target.id==='sheet'||e.target.closest('[data-close]'))closeSheet()});
 addEventListener('keydown',e=>{if(e.key==='Escape'&&!$('#sheet').hidden)closeSheet()});
 $('#view').addEventListener('click',async e=>{const t=e.target.closest('button');if(!t)return;
   if(t.dataset.prof){showProfile(t.dataset.prof);return}
+  if(t.id==='shareTable'){shareSheet('Share the table',tableText());return}
+  if(t.dataset.wcol){wiz.colour=t.dataset.wcol;wiz.hex='';S.colour=wiz.colour;S.hex='';head();document.querySelectorAll('[data-wcol]').forEach(b=>b.setAttribute('aria-pressed',b===t));return}
+  if(t.dataset.wback){wiz.step--;render();scrollTo(0,0);return}
+  if(t.dataset.wnext){if(wiz.step===1&&!wiz.name.trim()){toast('Give your society a name first');return}
+    if(wiz.step===2&&wiz.mem.split('\n').map(parsePlayer).filter(Boolean).length<2){toast('Add at least two members');return}
+    wiz.step++;render();scrollTo(0,0);return}
+  if(t.dataset.wdone){const n=copy();n.name=wiz.name.trim();n.season=wiz.season.trim();n.colour=wiz.colour;n.hex=wiz.hex||'';
+    const seen=new Set();n.players=wiz.mem.split('\n').map(parsePlayer).filter(p=>p&&p.name&&!seen.has(p.name.toLowerCase())&&seen.add(p.name.toLowerCase())).map(p=>({id:'p'+uid(),name:p.name,hc:p.hc})).sort((a,b)=>a.name.localeCompare(b.name));
+    n.outings=wiz.out.split('\n').map(parseOuting).filter(o=>o&&!o.bad).map(o=>({id:'o'+uid(),date:o.date,venue:o.venue,tee:o.tee,scores:{},hcs:{}})).sort((a,b)=>a.date.localeCompare(b.date));
+    t.disabled=true;if(await save(n,n.name+' is set up')){wiz=null;tab='table';render();scrollTo(0,0)}else t.disabled=false;return}
+  if(t.dataset.fee){const id=t.dataset.fee;if(feeDraft.paid[id])delete feeDraft.paid[id];else feeDraft.paid[id]=new Date().toISOString().slice(0,10);feeDraft.dirty=true;render();return}
+  if(t.id==='feeRemind'){const who=S.players.filter(p=>!feeDraft.paid[p.id]).map(p=>p.name),a=parseFloat(feeDraft.amount);
+    shareSheet('Fees reminder',`${S.name||'Society'}${S.season?' '+S.season:''}: season fee${isNaN(a)?'':' €'+a}\n\nStill to pay:\n${who.map(w=>'• '+w).join('\n')}\n\nThanks!`);return}
+  if(t.id==='saveFees'){const n=copy(),a=parseFloat(feeDraft.amount);n.fees={amount:isNaN(a)?null:a,paid:{...feeDraft.paid}};if(await save(n,'Fees saved')){feeDraft=null;render()}return}
   if(t.id==='undo'){if(!S.prev)return;if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again to undo';return}const back={...S.prev};draft=null;save(back,'Undo of: '+(S.lastAction||'last change'),{prev:strip(S)});return}
   if(t.dataset.usecard){const id=t.dataset.usecard,v=cardTotal(id);if(num(v)){draft.scores[id]=v;draft.in.add(id);draft.dirty=true;persist();render()}return}
   if(t.id==='useAll'){for(const id of Object.keys(draft.cards)){const v=cardTotal(id);if(num(v)){draft.scores[id]=v;draft.in.add(id)}}draft.dirty=true;persist();render();toast('Card scores used');return}
@@ -575,27 +675,29 @@ $('#view').addEventListener('click',async e=>{const t=e.target.closest('button')
     const isLatest=!n.outings.some(x=>x.date>o.date&&Object.keys(x.scores).length);if(isLatest)for(const p of n.players)if(num(o.hcs[p.id]))p.hc=o.hcs[p.id];
     if(await save(n,o.venue+' results saved')){unpersist(o.id);draft=null;restored=false;render()}return}
   if(t.id==='saveSoc'){const n=copy(),g=id=>$(id).value,i=(id,d)=>{const v=parseInt(g(id));return isNaN(v)?d:v};
-    n.name=g('#su_n').trim();n.season=g('#su_s').trim();n.colour=S.colour;n.hex=S.hex||'';
+    n.name=g('#su_n').trim();n.season=g('#su_s').trim();{const l=g('#su_link').trim();n.link=/^https?:\/\/\S+$/i.test(l)?l:''}n.colour=S.colour;n.hex=S.hex||'';
     n.scoring={mode:g('#su_m'),posPts:(g('#su_pp').match(/\d+/g)||[]).map(Number).filter(x=>x>=0).slice(0,60),restPts:i('#su_rp',1),firstPts:i('#su_fp',25),best:Math.max(1,i('#su_b',5)),bands:S.scoring.bands.map((b,k)=>({min:i(`[data-bm="${k}"]`,b.min),pts:i(`[data-bp="${k}"]`,b.pts)}))};
     n.cuts={on:g('#su_c')==='on',win:i('#su_cw',2),second:i('#su_cs',1),span:Math.max(1,i('#su_cn',3))};save(n,'Society settings saved');return}
   if(t.id==='saveMem'){const n=copy();
     document.querySelectorAll('[data-pn]').forEach(x=>{const p=n.players.find(q=>q.id===x.dataset.pn);if(p&&x.value.trim())p.name=x.value.trim()});
     document.querySelectorAll('[data-ph]').forEach(x=>{const p=n.players.find(q=>q.id===x.dataset.ph);if(p){const v=parseFloat(x.value);p.hc=isNaN(v)?null:v}});
-    for(const[nm,hc]of parseLines($('#su_add').value)){if(n.players.some(p=>p.name.toLowerCase()===nm.toLowerCase()))continue;const v=parseFloat(hc);n.players.push({id:'p'+uid(),name:nm,hc:isNaN(v)?null:v})}
+    for(const pl of $('#su_add').value.split('\n').map(parsePlayer).filter(Boolean)){if(!pl.name||n.players.some(p=>p.name.toLowerCase()===pl.name.toLowerCase()))continue;n.players.push({id:'p'+uid(),name:pl.name,hc:pl.hc})}
     n.players.sort((a,b)=>a.name.localeCompare(b.name));save(n,'Members saved');return}
   if(t.id==='saveOut'){const n=copy();
     document.querySelectorAll('[data-od]').forEach(x=>{const o=n.outings.find(q=>q.id===x.dataset.od);if(o&&x.value)o.date=x.value});
     document.querySelectorAll('[data-ov]').forEach(x=>{const o=n.outings.find(q=>q.id===x.dataset.ov);if(o&&x.value.trim())o.venue=x.value.trim()});
     document.querySelectorAll('[data-ot]').forEach(x=>{const o=n.outings.find(q=>q.id===x.dataset.ot);if(o)o.tee=x.value.trim()});
-    let bad=0;for(const[d,...v]of parseLines($('#su_out').value)){if(!/^\d{4}-\d{2}-\d{2}$/.test(d)){bad++;continue}
-      const tee=/^\d{1,2}[:.]\d{2}$/.test(v.at(-1)||'')?v.pop().replace('.',':'):'';n.outings.push({id:'o'+uid(),date:d,venue:v.join(', ')||'Venue TBC',tee,scores:{},hcs:{}})}
-    if(bad)toast(bad+' line(s) skipped — use dates like 2027-03-14');save(n,'Outings saved');return}
+    let bad=0;for(const o of $('#su_out').value.split('\n').map(parseOuting).filter(Boolean)){if(o.bad){bad++;continue}n.outings.push({id:'o'+uid(),date:o.date,venue:o.venue,tee:o.tee,scores:{},hcs:{}})}
+    n.outings.sort((a,b)=>a.date.localeCompare(b.date));
+    if(bad)toast(bad+' line(s) skipped — use dates like 14/03/2027');save(n,'Outings saved');return}
   if(t.dataset.delp||t.dataset.delo){if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Tap again to remove';return}
     const n=copy();if(t.dataset.delp){n.players=n.players.filter(p=>p.id!==t.dataset.delp);n.outings.forEach(o=>{delete o.scores[t.dataset.delp];delete o.hcs[t.dataset.delp]})}
     else n.outings=n.outings.filter(o=>o.id!==t.dataset.delo);save(n,'Removed');return}
 });
 $('#view').addEventListener('input',e=>{const x=e.target;
   if(x.id==='tq'){const q=x.value.trim().toLowerCase();document.querySelectorAll('.board tbody tr').forEach(tr=>tr.hidden=!!q&&!tr.dataset.n.includes(q));return}
+  if(x.dataset.w&&wiz){wiz[x.dataset.w]=x.value;if(x.dataset.w==='mem'||x.dataset.w==='out'){const keep=[x.selectionStart,x.selectionEnd];const html=V.start();const tmp=document.createElement('div');tmp.innerHTML=html;const np=tmp.querySelector('#wprev');if(np)$('#wprev').innerHTML=np.innerHTML;const nb=tmp.querySelector('[data-wdone]'),ob=$('[data-wdone]');if(nb&&ob)ob.textContent=nb.textContent;x.setSelectionRange(...keep)}return}
+  if(x.id==='fee_amt'&&feeDraft){feeDraft.amount=x.value;feeDraft.dirty=true;$('#saveFees')&&($('#saveFees').disabled=false);return}
   if(x.id==='su_hex'){S.hex=x.value;head();document.querySelectorAll('[data-col]').forEach(b=>b.setAttribute('aria-pressed','false'));return}
   if(x.dataset.cb&&draft){draft.cb=draft.cb||{};draft.cb[x.dataset.cb]={...(draft.cb[x.dataset.cb]||{}),[x.dataset.k]:x.value};return}
   if(!draft)return;
@@ -613,14 +715,14 @@ $('#view').addEventListener('change',async e=>{const x=e.target;
 
 /* ---------- start ---------- */
 try{S=clean(JSON.parse($('#data').textContent))}catch(_){S=clean(null)}
-render();
+render();homeIcon();
 (async()=>{let user=null;
   try{[art,user,dl,ask]=await Promise.all([claude.use('artifact'),claude.use('user'),claude.use('downloads'),claude.use('sample')])}catch(_){}
   try{askImg=ask?(await ask.limits())?.images||null:null}catch(_){askImg=null}
   try{canEdit=!!art&&!!((await user?.canEdit?.())??false)}catch(_){canEdit=false}
   if(!canEdit)art=null;
-  if(canEdit&&!S.players.length&&tab==='table')tab='setup';
-  render()})();
+  if(canEdit&&needsSetup()&&tab==='table')tab='start';
+  render();homeIcon()})();
 }
 </script>
 </body>
